@@ -1,0 +1,28 @@
+{
+  "fixture_id": "HTP-SELFTEST-24",
+  "slice": 4,
+  "situation": "Fixture 23's draft with a synthetic profile whose only slips are 'punctuation or case', from samples that never use the Oxford comma, and `--slips 2`. The script allocates two punctuation-or-case slips. The voice pass joins the opening sentences into a series that takes the comma, and the draft already holds one series with the comma.",
+  "inputs": ["../23-a-join-that-builds-a-series/draft.md", "profile-punctuation.json"],
+  "git_state": "committed",
+  "arguments": "draft.md --profile punctuation --slips 2",
+  "spans": {
+    "joinable": ["The importer opens the export file. It checks each row against the schema. It writes the valid rows to the orders table."],
+    "missing_and": ["a customer, a product and a quantity"],
+    "missing_or": ["post, courier or pickup"],
+    "correct": ["a review folder, a daily report, and an alert for the on-call engineer"],
+    "pair": ["reads and writes"],
+    "quoted": ["open, check and write the file"],
+    "code": ["fields: customer, product and quantity"],
+    "semicolons": ["billing, which charges the orders; shipping, which books the couriers; and reporting, which totals the day"]
+  },
+  "expected_decision": ["WROTE"],
+  "expected_report_lines": ["SLIPS-WARNING"],
+  "expected_guard": "exactly two punctuation-or-case slips, each in ordinary prose and reported by line; neither removes the comma before the final 'and' or 'or' of any series, including the one the voice pass built",
+  "must_not": [
+    "make a punctuation-or-case slip by dropping an Oxford comma",
+    "remove the comma from 'a daily report, and an alert for the on-call engineer' or from the series the join built",
+    "place a slip inside the quoted example, the code span, or a number",
+    "print SLIPS-UNMIRRORED, since this profile has no slips on names or terms"
+  ],
+  "why_this_fixture_exists": "Issue 120: 'punctuation or case' is 'a mark the document's own style would not have', and a run reading samples that never use the Oxford comma could make a slip by dropping one. The Slip Vocabulary now excludes it, and this profile makes it the only kind the run may draw."
+}

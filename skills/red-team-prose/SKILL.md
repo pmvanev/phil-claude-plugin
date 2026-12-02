@@ -61,7 +61,7 @@ Clustered whiffs report as `[tells]` findings with the whiff mechanism named and
 
 ## Step 3: Run the Clarity Pass
 
-Load `${CLAUDE_PLUGIN_ROOT}/skills/eos/SKILL.md` and apply its ten editing rules to the same text — but **diagnostically**. Identify each violation and its rewrite; do not edit the file yet. Honor `eos`'s Safety section: preserve meaning, formatting, tone, and domain terminology. A rewrite that adds a number, a name, an actor or a claim the text does not hold is `[NEEDS YOU]`, never `[auto-applicable]` — "caches for a while" cannot become "caches for 5 minutes" without the author. A span quoted as an example of bad prose is exempt from the clarity pass too, as `ai-eos` exempts it from the tells pass. Its File Path mode — which edits in place and emits its own summary — is suppressed here; both are deferred to Steps 5 and 6.
+Load `${CLAUDE_PLUGIN_ROOT}/skills/eos/SKILL.md` and apply its eleven editing rules to the same text — but **diagnostically**. Identify each violation and its rewrite; do not edit the file yet. Honor `eos`'s Safety section: preserve meaning, formatting, tone, and domain terminology. A rewrite that adds a number, a name, an actor or a claim the text does not hold is `[NEEDS YOU]`, never `[auto-applicable]` — "caches for a while" cannot become "caches for 5 minutes" without the author. A span quoted as an example of bad prose is exempt from the clarity pass too, as `ai-eos` exempts it from the tells pass. A series of three or more items that lacks a comma before its final *and* or *or* is a `[clarity]` finding under `eos` rule 11, `[auto-applicable]` everywhere but a heading: the comma adds no fact, and no house style, voice, or tone exempts it. A pair, a series whose items semicolons separate, and code are never Oxford-comma findings. `eos`'s File Path mode — which edits in place and emits its own summary — is suppressed here; both are deferred to Steps 5 and 6.
 
 ---
 
@@ -105,6 +105,7 @@ The three catalogs collide in a few places. Assign each finding to exactly one p
 | Title Case headings, skipped levels, `---` before a heading | `ai-eos` (formatting tells) | Deviation from the file's own pattern |
 | Label-only headings, wrong nesting depth, unnavigable structure | `[fitness]` | A structure defect, not a register one |
 | "it is important to note that" | `eos` (needless words) | Deletable filler with no AI signature |
+| A series of three or more items missing its comma before the final *and* or *or* | `eos` (Oxford comma) | A house rule, not a style choice or a formatting tell |
 | "highlighting its importance in..." | `ai-eos` (participle padding) | The signature construction |
 | "absolutely essential", "completely unique" | `eos` (do not overstate) | Intensifier misuse |
 | "stands as a testament to" | `ai-eos` (unearned significance) | Inflation of a mundane fact |
@@ -128,7 +129,7 @@ Report inline. Write no files. Lead with three verdicts, then merge the findings
 RED-TEAM: {file}
 
 TELLS:   {verdict} — {N} tells / {M} words, {K} mechanisms{, moved by: <modifier and why>}
-CLARITY: {n} rewrites, {m} cuts across {j} of eos's 10 rules
+CLARITY: {n} rewrites, {m} cuts across {j} of eos's 11 rules
 FITNESS: {verdict} — {which measures fail}; audience {named | never named}
 
 FINDINGS ({total}) worst-first
@@ -169,7 +170,7 @@ After reporting, ask once. Ask only when at least one finding is `[auto-applicab
 
 Then:
 
-- **On approval** — apply only the `[auto-applicable]` fixes, using each pass's own fix form: `eos`'s rewrite discipline for clarity findings, and `ai-eos`'s stated fix for tells (cut, or the plain form it names). Report what you changed, per line.
+- **On approval** — apply only the `[auto-applicable]` fixes, using each pass's own fix form: `eos`'s rewrite discipline for clarity findings, which adds the comma each Oxford-comma finding names, and `ai-eos`'s stated fix for tells (cut, or the plain form it names). Report what you changed, per line.
 - **On refusal, no answer, or anything but a clear yes** — change nothing. The report is the deliverable.
 - A formatting-tell fix is `[NEEDS YOU]`: it rewrites headings or markup, which `eos`'s Safety, honoured here, keeps.
 - With no file behind the prose, Step 6 offers the rewritten text inline instead of editing — the no-argument mode reviews prose in the conversation.
@@ -183,7 +184,7 @@ Applying is opt-in every time. Do not offer to apply before the full report, and
 
 - **Never invent a fact** to replace vagueness, and **never write the missing section.** This is the single hardest rule here, and the fitness pass raises the stakes: `eos`'s habit is to rewrite, `ai-eos` findings often *look* rewritable, and a missing-prerequisites finding is a standing invitation to invent prerequisites. "Plays a crucial role in validation" cannot become "validates the request schema" unless you verified that it does. Flag the gap and stop.
 - **Never accuse the author.** Report tells in the text, not conclusions about provenance. Detection is unreliable and this skill does not attempt it — you are reporting style, not authorship.
-- **Respect every `What NOT to Flag` boundary.** `ai-eos` protects the em dash as a mark, single era-vocabulary hits, correct technical terms, and a document's deliberate house style. `eos` protects meaning, formatting, tone, and domain terminology. A three-pass composite is not a licence to flag more than any pass would alone — it is three lenses, not a lower bar.
+- **Respect every `What NOT to Flag` boundary.** `ai-eos` protects the em dash as a mark, single era-vocabulary hits, correct technical terms, and a document's deliberate house style. `eos` protects meaning, formatting, tone, and domain terminology. House style never covers a missing Oxford comma: `rules/writing.md` makes it a house rule, so the clarity pass flags every one. A three-pass composite is not a licence to flag more than any pass would alone — it is three lenses, not a lower bar.
 - **Fitness findings need a named measure.** "This could be clearer" is not a finding. "Comprehensiveness: a reader cannot start without the tool versions" is. No measure, no finding — this is the fitness pass's equivalent of the quote-the-span rule, and it is what stops the pass becoming vague editorializing.
 - **Judge the document it is, not the document you'd write.** A terse reference page is not failing comprehensiveness for lacking a tutorial. Fitness is measured against the document's own purpose and audience.
 - **No double-reporting.** One span, one finding. Use the overlap table.

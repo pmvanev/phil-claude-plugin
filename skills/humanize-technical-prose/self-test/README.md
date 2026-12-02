@@ -20,7 +20,7 @@ against its `expected.md` and `must_not`. The driver checks what a machine can:
 
 **No sample text.** Every draft and sample here was written for the fixture. The formal, essay and paper
 profiles carry real counts measured from the developer's thesis, essay and co-written paper; the
-spelling and residue profiles are synthetic. Counts are not passages, so
+spelling, residue, and punctuation profiles are synthetic. Counts are not passages, so
 the developer had no passage to approve one by one.
 
 | Fixture | Slice | Terminal | Alongside | Pins |
@@ -46,3 +46,6 @@ the developer had no passage to approve one by one.
 | `19-a-profile-with-no-grammar-kinds` | 4 | `WROTE` | `SLIPS-NONE-OF-KIND` | No fallback to misspellings |
 | `20-residue-in-a-reworded-sentence` | 4 | `WROTE` | `SLIPS-WARNING` | Residue lands where the run reworded |
 | `21-misspellings-from-the-paper` | 4 | `WROTE` | `SLIPS-UNMIRRORED` `SLIPS-WARNING` | Mechanisms followed; terms never misspelled |
+| `22-samples-that-never-use-the-oxford-comma` | 2 | `PROFILE-BUILT` | — | A dropped Oxford comma is neither voice nor slip, so the tally skips it |
+| `23-a-join-that-builds-a-series` | 3 | `WROTE` | — | A join that builds a series adds the comma; no pass removes one |
+| `24-a-punctuation-slip-keeps-the-oxford-comma` | 4 | `WROTE` | `SLIPS-WARNING` | A `punctuation or case` slip never drops an Oxford comma |

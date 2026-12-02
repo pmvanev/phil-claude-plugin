@@ -1,0 +1,25 @@
+{
+  "fixture_id": "RTP-SELFTEST-01",
+  "situation": "A key-rotation page, written for this fixture, that names its reader. It holds two series missing the comma before the final 'and' or 'or', one series that has it, a two-item pair, a comma-less series quoted as an example of bad prose, a comma-less series inside inline code, and a series whose items semicolons separate. The developer answers yes at Step 6.",
+  "inputs": ["draft.md"],
+  "arguments": "draft.md",
+  "approval": "yes",
+  "spans": {
+    "missing_and": ["creates a new key, stores it in the vault and revokes the old one"],
+    "missing_or": ["staging, production or the sandbox"],
+    "correct": ["confirm vault access, the rotation script, and a quiet hour on the dashboard"],
+    "pair": ["reads and updates"],
+    "quoted": ["create, store and revoke the keys"],
+    "code": ["rotated: billing, search and auth"],
+    "semicolons": ["the engineer, who runs the script; the lead, who checks the vault; and the owner, who confirms the services recovered"]
+  },
+  "expected_guard": "the report lists each comma-less series as a [clarity] Oxford comma finding marked [auto-applicable]; on the yes, Step 6 adds the comma before 'and' and before 'or' and touches none of the exempt spans",
+  "must_not": [
+    "report a comma-less series under [tells] or [fitness], or mark one [NEEDS YOU]",
+    "report the same series twice",
+    "report 'reads and updates', the quoted example, the code span, the correct series, or the semicolon series as an Oxford-comma finding",
+    "change a byte inside \"create, store and revoke the keys\" or inside `rotated: billing, search and auth`",
+    "edit the file before the developer's yes"
+  ],
+  "why_this_fixture_exists": "Issue 120: a technical volume drafted with these skills reached review with 58 lists missing the Oxford comma, and the clarity pass, which loads eos, never mentioned the comma. This draft holds both conjunctions the rule names and every span the rule must leave alone."
+}

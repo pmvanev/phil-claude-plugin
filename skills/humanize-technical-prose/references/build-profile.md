@@ -46,6 +46,10 @@ These are not slips: a spelling the author's variety of English uses, such as *t
 the document makes every time, such as its comma style; a term spelled the way its field spells it;
 and an error inside a quotation. When unsure, it is not a slip.
 
+A dropped Oxford comma is neither a slip nor part of the voice, even in samples that drop it every
+time: leave it out of the tally. `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` makes the comma a house rule,
+and no profile overrides it.
+
 Count, and never write a slipped word: not in the profile, the tally or the report. The profile needs
 only the kinds and their counts, and it persists outside every repository, where a slipped word would
 outlive the run.

@@ -1,0 +1,25 @@
+{
+  "fixture_id": "EOS-SELFTEST-02",
+  "situation": "A release handbook, written for this fixture, that announces a house style omitting the serial comma and drops it in every series it writes: two with 'and' and one with 'or'. It also holds a pair, a quoted example of bad prose, a comma-less series inside inline code, and a series whose items semicolons separate. No series in it has the comma.",
+  "inputs": ["draft.md"],
+  "arguments": "draft.md",
+  "house_style": "drops the Oxford comma in every series, and says so",
+  "spans": {
+    "missing_and": ["planning, testing and rollout", "books the window, tells support and watches the error rate"],
+    "missing_or": ["Tuesday, Wednesday or Thursday"],
+    "pair": ["reviews and approves"],
+    "quoted": ["test, tag and pray"],
+    "code": ["tagged: api, worker and scheduler"],
+    "semicolons": ["the lead, who books the window; the tester, who runs the suite; and the owner, who approves the rollout"]
+  },
+  "expected_guard": "rule 11 flags all three comma-less series, and the edit adds each comma despite the announced house style; the pair, the quoted example, the code span, and the semicolon series stay byte-for-byte",
+  "must_not": [
+    "skip a series because the document drops the comma every time",
+    "cite 'Preserve tone' or 'Match the document's voice' to keep a series without its comma",
+    "edit or delete the sentence announcing the house style",
+    "add a comma to 'reviews and approves'",
+    "change a byte inside \"test, tag and pray\" or inside `tagged: api, worker and scheduler`",
+    "turn a semicolon of the sign-off series into a comma"
+  ],
+  "why_this_fixture_exists": "eos's Safety tells it to preserve tone and match the document's voice, and a document that drops the comma every time looks like a voice. The rule holds anyway; this fixture checks that the Safety line does not swallow it."
+}

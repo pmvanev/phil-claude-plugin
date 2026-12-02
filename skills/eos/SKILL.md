@@ -169,12 +169,25 @@ Fix common misuse:
 | which (restrictive clause) | that |
 | alright | all right |
 
+### 11. Oxford Comma
+
+Flag every series of three or more items that lacks a comma before its final *and* or *or*, and add the comma. `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` makes it a house rule.
+
+| Before | After |
+|--------|-------|
+| Configures, starts and monitors | Configures, starts, and monitors |
+| JSON, YAML or TOML | JSON, YAML, or TOML |
+
+The rule holds even where the document drops the comma every time: a comma style is no part of the voice that Safety preserves. Leave alone a pair (*A and B*), a series whose items semicolons separate, code, and a span quoted as an example of bad prose.
+
+Count an item joined inside by *and* or *or*, such as *sales and marketing*, as one item; where the items' boundaries are unclear, flag the series for the author rather than guess. Flag a series in a heading, but leave its edit to the author: Safety keeps headings. A series with clear items is no uncertain case: add the comma.
+
 ---
 
 ## Safety
 
 - **Preserve meaning.** Every edit must say the same thing, tighter. If tightening changes the meaning, leave the original.
 - **Preserve formatting.** Do not change markdown structure, headings, lists, links, or code blocks.
-- **Preserve tone.** Match the document's voice. Technical docs stay technical. Casual docs stay casual.
+- **Preserve tone.** Match the document's voice. Technical docs stay technical. Casual docs stay casual. No house style, voice, or tone excuses a missing Oxford comma (rule 11).
 - **Preserve terminology.** Do not replace domain-specific terms with simpler synonyms. "Deployment" stays "deployment" even if "release" is shorter.
 - When uncertain whether an edit improves clarity, leave the original. False edits cost more than false keeps.

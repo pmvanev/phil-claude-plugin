@@ -18,13 +18,17 @@ passes, always in this order:
 A second mode, `--build-profile`, measures documents the author names and stores the counts as a
 named profile. It edits no draft.
 
-Three rules hold in every pass:
+Four rules hold in every pass:
 
 - **The detector wins over the profile.** A rewording that brings back a tell is undone, even where
   the author's own samples hold that construction.
 - **Reword; add nothing.** No pass adds a claim, a fact, a figure of speech, a hook, an analogy or a
   joke the draft did not hold.
 - **Protected spans stay byte-for-byte** (Step 2).
+- **The Oxford comma holds.** No pass removes the comma before the final *and* or *or* of a series of
+  three or more items, and a series any pass builds takes one, whatever comma style the profile's
+  samples keep. `rules/writing.md` makes it a house rule, so it is no part of the voice. A series the
+  draft already holds keeps its commas as they are; `phil:eos` adds a missing one.
 
 The script `${CLAUDE_PLUGIN_ROOT}/skills/humanize-technical-prose/scripts/measure_voice.py` does every
 measurement, and owns where profiles live. Ask it with `--list`, which prints each profile's path, and
@@ -191,6 +195,9 @@ allowed, and only these:
   choice, which no band measures, so 4c does not check it;
 - reorder clauses within a sentence.
 
+A join or a reorder that builds a series of three or more items puts a comma before its final *and* or
+*or*.
+
 Never add a claim, a fact, a figure of speech, a hook, an analogy, a joke or a question the draft did
 not hold, even where the author's samples are full of them. A question may become a statement, never
 the reverse. Keep who acts: leave first person as the draft has it. Keep each sentence's modality:
@@ -323,9 +330,12 @@ script accepts:
 | substitution | wrong form | the wrong verb form, *it happen* |
 | substitution | number agreement | a noun or verb in the wrong number, *one processes is* |
 | substitution | wrong article | *a* for *an*, or the reverse |
-| substitution | punctuation or case | a mark or capital the document's own style would not have |
+| substitution | punctuation or case | a mark or capital the document's own style would not have, never a dropped Oxford comma |
 
 A **misspelling** is classed by its mechanism, what went wrong in the word. A **grammar slip** is
 classed by its cause. Revision residue is a word left behind when a sentence was reworded, an omission
 is a word that went missing, and a substitution is the wrong word, form or mark in the right place.
 Count separately, as `on_name_or_term`, how many slips sit on a name or a technical term.
+
+A missing Oxford comma is no slip of any kind, `punctuation or case` included: Step 6 never drops one,
+and the profile build never tallies one.
