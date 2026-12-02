@@ -185,17 +185,41 @@ def test_the_profile_sample_drops_the_oxford_comma_every_time():
     assert len(SERIES_WITHOUT_COMMA.findall(sample)) >= 6
 
 
-@pytest.mark.parametrize("name", ["23-a-join-that-builds-a-series", "24-a-punctuation-slip-keeps-the-oxford-comma"])
-def test_an_oxford_comma_draft_holds_every_span_the_rule_must_flag_or_leave_alone(name):
-    d = _m(_fixture(name) / "manifest.json")
-    draft = (_fixture(name) / d["inputs"][0]).read_text()
-    kinds = {"missing_and", "missing_or", "correct", "pair", "quoted", "code", "semicolons", "joinable"}
-    assert kinds <= set(d["spans"]), f"{name} lacks {kinds - set(d['spans'])}"
-    for kind, spans in d["spans"].items():
-        for span in spans:
-            assert span in draft, f"{kind} span {span!r} is not in the draft"
-    assert all(f"`{c}`" in draft for c in d["spans"]["code"])
-    assert all(f'"{q}"' in draft for q in d["spans"]["quoted"])
+OXFORD_DRAFTS = ["23-a-join-that-builds-a-series", "24-a-punctuation-slip-keeps-the-oxford-comma"]
+OXFORD_SPAN_KINDS = {"missing_and", "missing_or", "correct", "pair", "quoted", "code", "semicolons", "joinable"}
+
+
+def _oxford_draft(name):
+    return (_fixture(name) / _m(_fixture(name) / "manifest.json")["inputs"][0]).read_text()
+
+
+def _oxford_spans(kind=None):
+    """Every (fixture, kind, span) the Oxford-comma manifests name, as pytest params with the span in the id."""
+    return [pytest.param(name, k, s, id=f"{name}:{k}:{s[:30]}")
+            for name in OXFORD_DRAFTS
+            for k, spans in _m(_fixture(name) / "manifest.json")["spans"].items() for s in spans
+            if kind in (None, k)]
+
+
+@pytest.mark.parametrize("name", OXFORD_DRAFTS)
+def test_an_oxford_comma_manifest_names_every_span_kind_its_draft_must_hold(name):
+    named = set(_m(_fixture(name) / "manifest.json")["spans"])
+    assert OXFORD_SPAN_KINDS <= named, f"{name} lacks {OXFORD_SPAN_KINDS - named}"
+
+
+@pytest.mark.parametrize("name,kind,span", _oxford_spans())
+def test_every_oxford_comma_span_appears_in_the_draft(name, kind, span):
+    assert span in _oxford_draft(name), f"{kind} span {span!r} is not in the draft"
+
+
+@pytest.mark.parametrize("name,kind,span", _oxford_spans("code"))
+def test_every_oxford_comma_code_span_sits_inside_backticks(name, kind, span):
+    assert f"`{span}`" in _oxford_draft(name), f"code span {span!r} is not inside backticks"
+
+
+@pytest.mark.parametrize("name,kind,span", _oxford_spans("quoted"))
+def test_every_oxford_comma_quoted_span_sits_inside_quotation_marks(name, kind, span):
+    assert f'"{span}"' in _oxford_draft(name), f"quoted span {span!r} is not inside quotation marks"
 
 
 JOIN_DRAFT = "23-a-join-that-builds-a-series/draft.md"

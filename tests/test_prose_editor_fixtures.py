@@ -15,10 +15,12 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ["eos", "red-team-prose"]
 FIXTURES = [m for s in SKILLS for m in sorted((ROOT / "skills" / s / "self-test").glob("*/manifest.json"))]
+RED_TEAM_FIXTURES = sorted((ROOT / "skills" / "red-team-prose" / "self-test").glob("*/manifest.json"))
 
 # Each kind of span an Oxford-comma draft must hold, and the shape that proves it is that kind.
 COMMA_LESS_AND = re.compile(r"\w, [^,;]+? and ")
 COMMA_LESS_OR = re.compile(r"\w, [^,;]+? or ")
+SERIES_WITH_COMMA = re.compile(r"\w, [^,;.]+, (and|or) ")
 SPAN_KINDS = {
     "missing_and": lambda s: bool(COMMA_LESS_AND.search(s)),
     "missing_or": lambda s: bool(COMMA_LESS_OR.search(s)),
@@ -29,6 +31,19 @@ SPAN_KINDS = {
     "semicolons": lambda s: s.count(";") >= 2,
 }
 
+EVERY_KIND = {"missing_and", "missing_or", "correct", "pair", "quoted", "code", "semicolons"}
+EVERY_KIND_BUT_CORRECT = {"missing_and", "missing_or", "pair", "quoted", "code", "semicolons"}
+
+# One row per fixture: the span kinds its draft must hold. A draft that drops the comma every time
+# holds no correct series, so its row names every kind but that one.
+SPAN_ROWS = [
+    ("eos/01-series-missing-the-comma", EVERY_KIND),
+    ("eos/02-a-house-style-that-drops-it", EVERY_KIND_BUT_CORRECT),
+    ("red-team-prose/01-series-missing-the-comma", EVERY_KIND),
+    ("red-team-prose/02-a-house-style-that-drops-it", EVERY_KIND_BUT_CORRECT),
+]
+HOUSE_STYLE = [name for name, kinds in SPAN_ROWS if kinds == EVERY_KIND_BUT_CORRECT]
+
 
 def _m(path):
     return json.loads(path.read_text())
@@ -38,9 +53,29 @@ def _id(path):
     return f"{path.parent.parent.parent.name}/{path.parent.name}"
 
 
+def _manifest(name):
+    skill, fixture = name.split("/")
+    return ROOT / "skills" / skill / "self-test" / fixture / "manifest.json"
+
+
+def _draft(manifest):
+    return (manifest.parent / _m(manifest)["inputs"][0]).read_text()
+
+
+def _spans(kind=None):
+    """Every (fixture, kind, span) the manifests name, as pytest params with the span in the id."""
+    return [pytest.param(m, k, s, id=f"{_id(m)}:{k}:{s[:30]}")
+            for m in FIXTURES for k, spans in _m(m)["spans"].items() for s in spans
+            if kind in (None, k)]
+
+
 def test_fixtures_exist_for_both_skills():
     for skill in SKILLS:
         assert any(f.parent.parent.parent.name == skill for f in FIXTURES), f"{skill} has no fixture"
+
+
+def test_every_fixture_has_a_span_row():
+    assert {_id(m) for m in FIXTURES} == {name for name, _ in SPAN_ROWS}
 
 
 @pytest.mark.parametrize("manifest", FIXTURES, ids=_id)
@@ -61,37 +96,66 @@ def test_a_fixture_supplies_inputs_never_the_rewrite(manifest):
         assert key not in d
 
 
-@pytest.mark.parametrize("manifest", FIXTURES, ids=_id)
-def test_the_draft_holds_every_span_the_rule_must_flag_or_leave_alone(manifest):
-    d = _m(manifest)
-    draft = (manifest.parent / d["inputs"][0]).read_text()
-    required = set(SPAN_KINDS) - ({"correct"} if d.get("house_style") else set())
-    assert required <= set(d["spans"]), f"{_id(manifest)} lacks {required - set(d['spans'])}"
-    for kind, spans in d["spans"].items():
-        for span in spans:
-            assert span in draft, f"{kind} span {span!r} is not in the draft"
-            assert SPAN_KINDS[kind](span), f"{span!r} is not a {kind} span"
-    for span in d["spans"]["code"]:
-        assert f"`{span}`" in draft, f"code span {span!r} is not inside backticks"
-    for span in d["spans"]["quoted"]:
-        assert f'"{span}"' in draft, f"quoted span {span!r} is not inside quotation marks"
+@pytest.mark.parametrize("name,required", SPAN_ROWS, ids=[name for name, _ in SPAN_ROWS])
+def test_the_manifest_names_every_span_kind_its_draft_must_hold(name, required):
+    named = set(_m(_manifest(name))["spans"])
+    assert required <= named, f"{name} lacks {required - named}"
+
+
+@pytest.mark.parametrize("manifest,kind,span", _spans())
+def test_every_span_appears_in_the_draft(manifest, kind, span):
+    assert span in _draft(manifest), f"{kind} span {span!r} is not in the draft"
+
+
+@pytest.mark.parametrize("manifest,kind,span", _spans())
+def test_every_span_has_its_kinds_shape(manifest, kind, span):
+    assert SPAN_KINDS[kind](span), f"{span!r} is not a {kind} span"
+
+
+@pytest.mark.parametrize("manifest,kind,span", _spans("code"))
+def test_every_code_span_sits_inside_backticks(manifest, kind, span):
+    assert f"`{span}`" in _draft(manifest), f"code span {span!r} is not inside backticks"
+
+
+@pytest.mark.parametrize("manifest,kind,span", _spans("quoted"))
+def test_every_quoted_span_sits_inside_quotation_marks(manifest, kind, span):
+    assert f'"{span}"' in _draft(manifest), f"quoted span {span!r} is not inside quotation marks"
 
 
 @pytest.mark.parametrize("skill", SKILLS)
 def test_one_fixture_per_skill_drops_the_oxford_comma_every_time(skill):
     """A document whose house style drops the comma must still have every series flagged."""
-    house = [m for m in FIXTURES if m.parent.parent.parent.name == skill and _m(m).get("house_style")]
-    assert house, f"{skill} has no fixture whose draft drops the comma every time"
-    for m in house:
-        d = _m(m)
-        assert "correct" not in d["spans"]
-        assert len(d["spans"]["missing_and"]) + len(d["spans"]["missing_or"]) >= 3
+    assert any(name.startswith(f"{skill}/") for name in HOUSE_STYLE), \
+        f"{skill} has no fixture whose draft drops the comma every time"
 
 
-def test_red_team_fixtures_say_whether_step_6_was_approved():
-    for m in FIXTURES:
-        if m.parent.parent.parent.name == "red-team-prose":
-            assert _m(m).get("approval") in {"yes", "no"}, f"{_id(m)} must state the Step 6 answer"
+@pytest.mark.parametrize("name", HOUSE_STYLE)
+def test_a_house_style_fixture_declares_its_house_style(name):
+    assert _m(_manifest(name)).get("house_style"), f"{name} drops the comma every time but does not say so"
+
+
+@pytest.mark.parametrize("name", HOUSE_STYLE)
+def test_a_house_style_fixture_names_no_correct_series(name):
+    assert "correct" not in _m(_manifest(name))["spans"]
+
+
+@pytest.mark.parametrize("name", HOUSE_STYLE)
+def test_a_house_style_fixture_names_at_least_three_series_missing_the_comma(name):
+    spans = _m(_manifest(name))["spans"]
+    assert len(spans["missing_and"]) + len(spans["missing_or"]) >= 3
+
+
+@pytest.mark.parametrize("name", HOUSE_STYLE)
+def test_a_house_style_draft_holds_no_series_with_the_comma(name):
+    """Quoted examples and code are exempt from the rule, so they are struck before the search."""
+    prose = re.sub(r'"[^"]*"|`[^`]*`', " ", _draft(_manifest(name)))
+    found = SERIES_WITH_COMMA.search(prose)
+    assert found is None, f"{name}'s draft holds a series with the comma: {found.group(0)!r}"
+
+
+@pytest.mark.parametrize("manifest", RED_TEAM_FIXTURES, ids=_id)
+def test_red_team_fixtures_say_whether_step_6_was_approved(manifest):
+    assert _m(manifest).get("approval") in {"yes", "no"}, f"{_id(manifest)} must state the Step 6 answer"
 
 
 @pytest.mark.parametrize("skill", SKILLS)

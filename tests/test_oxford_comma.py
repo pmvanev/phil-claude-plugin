@@ -72,9 +72,13 @@ def test_eos_leaves_pairs_semicolon_series_code_and_quoted_examples_alone():
            "and a span quoted as an example of bad prose." in rule
 
 
-def test_eos_says_what_counts_as_one_item_and_what_a_heading_gets():
+def test_eos_counts_an_item_joined_inside_by_and_or_or_as_one_item():
     rule = _section(EOS, "### 11. Oxford Comma")
     assert "Count an item joined inside by *and* or *or*, such as *sales and marketing*, as one item" in rule
+
+
+def test_eos_flags_a_series_in_a_heading_but_leaves_its_edit_to_the_author():
+    rule = _section(EOS, "### 11. Oxford Comma")
     assert "Flag a series in a heading, but leave its edit to the author: Safety keeps headings." in rule
 
 
@@ -108,13 +112,19 @@ def test_red_team_flags_no_pair_semicolon_series_or_code():
 
 # --- phil:humanize-technical-prose (E4, E5) ---
 
-def test_humanize_holds_the_oxford_comma_in_every_pass():
-    intro = _flat(HUMANIZE.read_text().split("## Parse the Argument", 1)[0])
+def _humanize_intro():
+    return _flat(HUMANIZE.read_text().split("## Parse the Argument", 1)[0])
+
+
+def test_humanize_no_pass_removes_the_oxford_comma_and_a_series_a_pass_builds_takes_one():
     assert "**The Oxford comma holds.** No pass removes the comma before the final *and* or *or* of a " \
            "series of three or more items, and a series any pass builds takes one, whatever comma style the " \
-           "profile's samples keep." in intro
+           "profile's samples keep." in _humanize_intro()
+
+
+def test_humanize_leaves_a_series_the_draft_already_holds_to_eos():
     assert "A series the draft already holds keeps its commas as they are; `phil:eos` adds a missing one." \
-        in intro
+        in _humanize_intro()
 
 
 def test_humanize_voice_pass_join_or_reorder_that_builds_a_series_adds_the_comma():
