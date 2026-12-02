@@ -1,0 +1,22 @@
+diff --git a/test_orders.py b/test_orders.py
+--- a/test_orders.py
++++ b/test_orders.py
+@@ -1,12 +1,8 @@
+-from unittest.mock import Mock
++from orders import InMemoryOrderRepo, OrderService
+
+-from orders import OrderService, PostgresOrderRepo
+
+-
+-# SMELL: excessive-mocking — mocks the repository and asserts only that save() was CALLED. A fake of
+-# the port exists, so the test can assert the persisted order instead. The database adapter sits
+-# across a boundary this unit test does not cross, so the real adapter is not a candidate.
+-def test_place_saves_order():
+-    repo = Mock(spec=PostgresOrderRepo)
+-    OrderService(repo).place("A1", 100)
+-    repo.save.assert_called_once()
++# Substitutes the fake at the database boundary and asserts the order it persisted.
++def test_placed_order_is_persisted_with_its_details():
++    repo = InMemoryOrderRepo()
++    order_id = OrderService(repo).place("A1", 100)
++    assert repo.get(order_id) == {"id": "A1", "amount": 100, "status": "placed"}

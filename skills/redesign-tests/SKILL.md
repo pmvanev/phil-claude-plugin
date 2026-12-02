@@ -29,7 +29,9 @@ Only these three families. If a smell is not one of these, do **not** report or 
 
 Each family groups rows of the Smell Catalogue in `${CLAUDE_PLUGIN_ROOT}/rules/test-patterns.md` —
 the rows whose route is `/phil:redesign-tests`. Read that rule before detecting: it names the smells,
-and its stance section decides which mocks are smells at all.
+and its stance section decides which mocks are smells at all. Read
+`${CLAUDE_PLUGIN_ROOT}/rules/test-architecture.md` before choosing a move: its allocation rule names
+the boundary a test crosses, and a rewrite keeps the test on its side of that boundary.
 
 | Smell family | Signal | Named move(s) | What the rewrite does |
 |--------------|--------|---------------|------------------------|
@@ -46,9 +48,28 @@ that stands for nothing outside the process stays in scope, and so does the flak
 mock asserting a wall-clock value is still an Erratic Test.
 (Fixture `07-unmanaged-mock-is-behaviour`.)
 
+**Keep the test at its tier.** `test-architecture.md`: *be sociable inside a boundary, solitary across
+one*. Name the outermost boundary the test crosses before the rewrite — a database, the network, the
+filesystem, another process, or none — and cross the same one after it. A double stands in for a
+boundary; the test does not cross it.
+
+- **Replace mock with real collaborator** only where the collaborator crosses no boundary the test
+  does not already cross. For a unit test, that is an in-process object with no I/O behind it.
+- **Replace mock with fake** where the real collaborator crosses a boundary the test does not, and only
+  your application touches what lies behind it: a repository on your own database. `test-patterns.md`
+  calls that dependency *managed* and substitutes a fake at the commit stage. Use the fake the codebase
+  already has. With none, skip the item (step 2).
+- **Keep the real resource out of the rewrite; the fake stands in for it.** A unit test that now opens
+  a connection is a **Wrong Tier** test this skill created. (Fixture `08-boundary-mock-takes-a-fake`.)
+- **Where no move keeps the tier**, mark the item `skipped (changes tier)` and move on.
+
+The flakiness moves replace a nondeterministic source — the clock, a random generator, shared state —
+with a fixed one. That substitution is the fix, not a change of tier.
+
 **Never in scope:** structure-only cleanup (that is `refactor-tests`); deleting dead/duplicate
 tests; splitting or merging test files; changing non-test (SUT) code; concurrency-race fixes that
-require production changes. When unsure whether a flag is a true behavioural smell, **skip it** —
+require production changes; **Wrong Tier** and **Missing Boundary Test**, which the catalogue routes
+`report only`. When unsure whether a flag is a true behavioural smell, **skip it** —
 false positives erode trust (the precision target: at most 20% rejected on first review).
 
 ## Detection (reuse `review-code` Priority 6)
@@ -141,12 +162,13 @@ a task list with TaskCreate. For each pending item, in priority order:
 
 ### 1. Understand
 Read the file and referenced lines plus surrounding context. Confirm the smell still exists. If it
-is gone, mark `resolved (incidental)` and move on. Identify the exact behavioural move and, for the
-excessive-mocking family, whether the rewrite needs a real collaborator or fake.
+is gone, mark `resolved (incidental)` and move on. Identify the exact behavioural move and the
+boundary the test crosses. For the excessive-mocking family, that boundary decides between a real
+collaborator and a fake (*Keep the test at its tier*, above).
 
 ### 2. Check the rewrite is constructible (skip-not-scaffold)
-If the rewrite needs a **fake or collaborator that does not already exist** (e.g. a
-`FakePaymentGateway` to observe charges, with no real gateway safe to call), **surface that and
+If the rewrite needs a **fake or collaborator that does not already exist** (e.g. a repository on the
+database with no in-memory implementation), **surface that and
 mark the item `skipped (missing fake)`** — move on. **Never invent unreviewed test scaffolding**
 and never edit the SUT to add one. (Fixture `06-missing-fake-skips`.)
 
@@ -161,7 +183,11 @@ Surface, to the developer:
 - a **one-line rationale**, and
 - the **coverage-equivalence claim** — the load-bearing element:
   > *"The old test caught {regression class} by asserting {implementation detail X}. The rewrite
-  > catches {the same regression class} by asserting {observable behaviour Y}."*
+  > catches {the same regression class} by asserting {observable behaviour Y}. Boundary crossed:
+  > {boundary} before, {the same boundary} after."*
+
+  Where the claim names a different boundary after the rewrite, the test has changed tier: drop the
+  rewrite and choose the move again, or skip the item (*Keep the test at its tier*, above).
 
 **Do not print the diff in chat.** Apply nothing yet.
 
@@ -174,7 +200,9 @@ Preserve existing style. Touch only the test file the rewrite requires; **never 
   `blocked (post-apply red)` with the failing test as evidence, and continue. **Do not bother the
   developer with a broken rewrite.** (Fixture `02-postapply-red-autorevert`.)
 - **Flakiness family only:** additionally run the suite **N times** (default 5) to confirm the flake
-  is gone. If it is not stable, treat as red → auto-revert, mark `blocked (unstable)`.
+  is gone. If it is not stable, treat as red → auto-revert, mark `blocked (unstable)`. A rewrite never
+  skips the test, marks it expected-failure or retries it: that quarantines the flake and fixes nothing
+  (`test-architecture.md`). Report a `blocked (unstable)` item to the developer as fix-or-delete.
 - **If green (and stable) →** go to the human gate.
 
 ### 7. Human gate (the sole oracle)
@@ -247,6 +275,9 @@ to read.
 - **Auto-revert on post-apply red** (and on flakiness-instability) — before the human is ever asked.
 - **Skip, do not scaffold.** If a rewrite needs a fake/collaborator that does not exist, skip the
   item; never invent unreviewed test doubles and never edit the SUT.
+- **Keep the test at its tier.** Real collaborators inside the boundary, an existing fake across it,
+  never the real resource. Make a flaky test deterministic or leave it blocked for the developer to
+  fix or delete; never quarantine it.
 - **One approved rewrite, one commit.** Never bundle items or moves.
 - **Behaviour-changing, but honest.** Nothing proves automatically that coverage was preserved — an
   accepted risk, and exactly why the human validates the coverage-equivalence claim.
@@ -259,7 +290,8 @@ to read.
 
 `skills/redesign-tests/self-test/` holds golden fixtures that pin these safety
 behaviours (baseline-red → STOP; post-apply-red → auto-REVERT; approve → COMMIT; reject → clean REVERT;
-`--review` → behavioural-only backlog; missing-fake → SKIP; unmanaged-dependency mock → not flagged).
+`--review` → behavioural-only backlog; missing-fake → SKIP; unmanaged-dependency mock → not flagged;
+a mock across a boundary → the existing fake, never the real resource).
 Whenever this skill changes, drive the fixtures per `self-test/README.md` and confirm each produces its
 `expected.md` outcome — every edit here is non-monotonic, so the skill is changed and regression-tested,
 never changed and eyeballed.

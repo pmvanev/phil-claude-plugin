@@ -69,6 +69,14 @@ Feature: Rewrite tests that verify implementation into tests that verify behavio
     Then it surfaces that the fake is missing and skips the item
     And it never invents unreviewed test scaffolding
 
+  @us-S3 @mocking @tier @fixture:08-boundary-mock-takes-a-fake
+  Scenario: An over-mock rewrite keeps the test on its side of a boundary
+    Given an over-mocked test whose real collaborator talks to a database
+    And a fake of that collaborator exists
+    When the tool proposes a rewrite
+    Then it uses the fake, never the collaborator that talks to the database
+    And the coverage-equivalence claim names the boundary the test crosses, the same before and after
+
   # --- S3/S4: The behavioural families are worked one approved rewrite at a time ------------
   @us-S3 @us-S4 @loop @requires-human
   Scenario: The backlog is worked one approved rewrite at a time
@@ -85,6 +93,7 @@ Feature: Rewrite tests that verify implementation into tests that verify behavio
     When the tool proposes a deterministic rewrite
     Then it runs the suite several times to confirm the flake is gone before pausing for approval
     And if stability cannot be confirmed the item is reverted and marked blocked
+    And a skip, an expected failure or a retry never counts as a fix
 
   # --- Scoped mode -------------------------------------------------------------------------
   @us-S1 @scoped @requires-human
