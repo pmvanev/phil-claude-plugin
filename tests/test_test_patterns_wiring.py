@@ -43,6 +43,7 @@ REDESIGN_TESTS_MOVES = (
 )
 
 RD07 = SKILLS / "redesign-tests" / "self-test" / "07-unmanaged-mock-is-behaviour"
+RD08 = SKILLS / "redesign-tests" / "self-test" / "08-boundary-mock-takes-a-fake"
 RC01 = SKILLS / "review-code" / "self-test" / "01-test-findings-name-a-pattern"
 
 
@@ -167,6 +168,56 @@ def test_rd07_flags_the_owned_mock_and_never_the_unmanaged_one():
     backlog = (RD07 / "expected-backlog.md").read_text()
     assert len(re.findall(r"^### \[RD\d{3}\]", backlog, re.M)) == 1
     assert "test_place_sends_confirmation" not in backlog
+
+
+def test_redesign_tests_reads_the_tier_rule_before_choosing_a_move():
+    """Issue 121: the skill read test-patterns.md alone, so nothing kept a rewrite at its tier."""
+    body = (SKILLS / "redesign-tests" / "SKILL.md").read_text()
+    assert "rules/test-architecture.md" in body
+    assert "never quarantine" in body.lower(), "test-architecture.md: fix a flaky test or delete it"
+
+
+def test_the_coverage_equivalence_claim_names_the_boundary():
+    """A claim that names no boundary cannot show the rewrite stayed at its tier."""
+    body = (SKILLS / "redesign-tests" / "SKILL.md").read_text()
+    claim = body.split("coverage-equivalence claim** — the load-bearing element", 1)[1].split("\n\n", 1)[0]
+    assert "boundary" in claim
+
+
+def test_a_flakiness_move_is_not_a_change_of_tier():
+    """Listing the clock as a tier boundary made every Inject-clock claim read 'clock before, none
+    after', which the tier check then dropped — a whole smell family blocked."""
+    body = (SKILLS / "redesign-tests" / "SKILL.md").read_text()
+    tier = body.split("**Keep the test at its tier.**", 1)[1].split("\n\n", 1)[0]
+    assert "clock" not in tier
+    assert "That substitution is the fix, not a change of tier." in body
+
+
+def test_every_apply_fixture_claim_names_the_boundary():
+    """The claim template names the boundary; a fixture claim without one is a claim the skill rejects."""
+    for manifest in sorted((SKILLS / "redesign-tests" / "self-test").glob("*/manifest.json")):
+        data = json.loads(manifest.read_text())
+        if data["mode"] == "apply" and not data["coverage_equivalence_claim"].startswith("n/a"):
+            assert "Boundary crossed:" in data["coverage_equivalence_claim"], manifest.parent.name
+
+
+def test_rd08_is_wellformed_and_green():
+    for name in ("manifest.json", "expected.md", "move.patch", "orders.py", "test_orders.py"):
+        assert (RD08 / name).exists(), name
+    manifest = json.loads((RD08 / "manifest.json").read_text())
+    assert manifest["named_move"] == "Replace mock with fake"
+    assert _suite_green(RD08), "an apply fixture with a red baseline tests the wrong thing"
+
+
+def test_rd08_rewrite_takes_the_fake_and_stays_green(tmp_path):
+    """The rewrite substitutes at the database boundary; reaching the real adapter is Wrong Tier."""
+    for name in ("orders.py", "test_orders.py", "move.patch"):
+        (tmp_path / name).write_text((RD08 / name).read_text())
+    subprocess.run(["git", "apply", "move.patch"], cwd=tmp_path, check=True)
+    rewritten = (tmp_path / "test_orders.py").read_text()
+    assert "InMemoryOrderRepo" in rewritten
+    assert "PostgresOrderRepo" not in rewritten and "Mock" not in rewritten
+    assert _suite_green(tmp_path)
 
 
 REVIEW_CODE_FIXTURES = sorted((SKILLS / "review-code" / "self-test").glob("*/manifest.json"))
