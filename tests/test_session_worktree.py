@@ -104,6 +104,13 @@ class Session:
     def bash(self, command: str, **kw):
         self.call("Bash", {"command": command, "description": "d"}, **kw)
 
+    def raw(self, record: dict, chained: bool = True):
+        """A record of any shape: on the live chain, or appended as it stands."""
+        if chained:
+            self._add(record)
+        else:
+            self.records.append(record)
+
     def move(self, cwd: Path):
         self.cwd = str(cwd)
 
@@ -485,10 +492,8 @@ def test_a_transcript_torn_mid_character_still_reads(repo, tmp_path):
     assert root(main, path) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
-@pytest.mark.parametrize("line", ["[]\n", '"text"\n', '{"type": "assistant", "message": "text"}\n',
-                                  '{"type": "assistant", "message": {"content": [{"type": "tool_use", '
-                                  '"id": "t", "name": "Bash", "input": "text"}]}}\n'])
-def test_a_transcript_line_of_the_wrong_shape_is_skipped(repo, tmp_path, line):
+@pytest.mark.parametrize("line", ["[]\n", '"text"\n'])
+def test_a_transcript_line_that_is_no_record_is_skipped(repo, tmp_path, line):
     """Plugin validation, 2026-12-02: valid JSON that is not a record printed a traceback after `SHELL`,
     an output no caller's table names."""
     main, linked = repo
@@ -498,6 +503,24 @@ def test_a_transcript_line_of_the_wrong_shape_is_skipped(repo, tmp_path, line):
     with open(path, "a") as f:
         f.write(line)
     assert root(main, path) == (0, [f"ROOT {linked['issue-1-one']}"])
+
+
+@pytest.mark.parametrize("record, chained", [
+    ({"type": "assistant", "message": "text"}, True),
+    ({"type": "user", "message": "text"}, True),
+    ({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t", "name": "Bash", "input": "text"}]}}, True),
+    ({"type": "assistant", "uuid": ["x"], "message": {"content": []}}, False),
+], ids=["assistant-message-text", "user-message-text", "tool-input-text", "uuid-a-list"])
+def test_a_record_of_the_wrong_shape_on_the_live_chain_is_skipped(repo, tmp_path, record, chained):
+    """Code review R043/R045, 2026-12-03: the rows above carried no `uuid`, so `live_branch` dropped them
+    before any shape mattered; on the live chain a string `message` raised `AttributeError`, and a list
+    `uuid` a `TypeError`, each a traceback after `SHELL`."""
+    main, linked = repo
+    s = Session(main)
+    s.edit(linked["issue-1-one"] / "a.txt")
+    s.raw(record, chained)
+    assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
 def test_several_names_a_detached_worktree_as_detached(repo, tmp_path):

@@ -116,9 +116,19 @@ def read_records(path) -> list[dict]:
                 record = json.loads(line)
             except json.JSONDecodeError:
                 continue  # a torn last line, written while the session is still running
-            if isinstance(record, dict):  # valid JSON of another shape is no record
+            if _is_record(record):
                 records.append(record)
     return records
+
+
+def _is_record(record) -> bool:
+    """A transcript record of the shape every reader here assumes. Valid JSON of another shape, such as
+    a string `message` or a list `uuid`, is skipped rather than allowed to raise a traceback."""
+    if not isinstance(record, dict):
+        return False
+    if any(not isinstance(record.get(key), (str, type(None))) for key in ("uuid", "parentUuid", "logicalParentUuid")):
+        return False
+    return isinstance(record.get("message"), (dict, type(None)))
 
 
 def live_branch(records: list[dict]) -> list[dict]:
