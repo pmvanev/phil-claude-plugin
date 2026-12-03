@@ -284,6 +284,9 @@ LINKED = ".claude/worktrees/issue-1-one"
 @pytest.mark.parametrize("command", [
     f"sed -i 's/a/b/' {LINKED}/a.txt",
     f"sed -i.bak -e 's/a/b/' {LINKED}/a.txt",
+    f"sed -i --expression=s/a/b/ {LINKED}/a.txt",
+    f"sed -i -es/a/b/ {LINKED}/a.txt",
+    f"sed -i.before 's/a/b/' {LINKED}/a.txt",
     f"echo x > {LINKED}/a.txt",
     f"echo x >>{LINKED}/a.txt",
     f"cat > {LINKED}/b.py <<'EOF'\nx = 2\nEOF",

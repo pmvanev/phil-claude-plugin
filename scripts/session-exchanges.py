@@ -282,6 +282,7 @@ SNAPSHOT_WRITES = {"write", "carry", "record"}
 # Shell commands that show a file's text. Naming the snapshot is not reading it: `ls` and this script's
 # `head`, which `/phil:stack show` runs, put no word of it before the session.
 READERS = {"cat", "head", "tail", "less", "more"}
+SED_SCRIPT_FLAG = re.compile(r"^-[A-Za-z]*[ef].")  # `-es/a/b/`, `-nes/a/b/`: the script joined to its flag
 HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 
 
@@ -423,7 +424,10 @@ def _shell_effects(command: str, cwd: str) -> tuple[list[str], list[str]]:
             changed += _git_changes(args, here)
         elif name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args):
             files = _positionals(args, valued=("-e", "--expression", "-f", "--file"))
-            scripted = any(a in ("-e", "--expression", "-f", "--file") for a in args)
+            # A script given by option, `-e s`, `-es`, `--expression=s` or `-f`, leaves every positional a file.
+            scripted = any(a in ("-e", "--expression", "-f", "--file")
+                           or a.startswith(("--expression=", "--file=")) or SED_SCRIPT_FLAG.match(a)
+                           for a in args)
             changed += [at(f) for f in (files if scripted else files[1:])]
         elif name in WRITERS:
             files = _positionals(args)
@@ -434,12 +438,6 @@ def _shell_effects(command: str, cwd: str) -> tuple[list[str], list[str]]:
             if target:
                 changed.append(at(target))
     return changed, read
-
-
-def _text(content) -> str:
-    if isinstance(content, list):
-        return "".join(c.get("text") or "" for c in content if isinstance(c, dict))
-    return content if isinstance(content, str) else ""
 
 
 def _calls(records: list[dict]):

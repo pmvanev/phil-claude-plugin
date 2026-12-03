@@ -249,6 +249,18 @@ def test_a_prompt_keeps_what_was_pasted_into_it_and_drops_attached_images(tmp_pa
     assert ex == [(pasted, "Line 3.")]
 
 
+def test_a_prompt_of_several_text_blocks_keeps_the_break_between_them(tmp_path):
+    """Code review, 2026-12-03: a second `_text` in the script replaced this one and joined blocks with
+    nothing, so `para one` and `para two` were recorded as `para onepara two`."""
+    t = Transcript()
+    t.human([{"type": "text", "text": "para one"}, {"type": "text", "text": "para two"}])
+    t.say("Both read.")
+
+    ex = se.exchanges(se.read_records(t.write(tmp_path / "t.jsonl")))
+
+    assert ex == [("para one\n\npara two", "Both read.")]
+
+
 def test_a_rewound_branch_is_not_recorded(tmp_path):
     """Double-Esc edits a prompt by forking at its parent; the abandoned branch stays in the file."""
     t = Transcript()
