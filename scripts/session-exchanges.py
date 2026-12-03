@@ -71,6 +71,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
@@ -353,7 +354,24 @@ def _dirty(where) -> str:
     return "unknown" if status is None else "yes" if status else "no"
 
 
-def judge(where: Path, recorded: str, dirty_recorded: str) -> dict:
+@dataclass(frozen=True)
+class Freshness:
+    """BOOTSTRAP's freshness verdict for one worktree, every field already safe to print."""
+    recorded: str
+    head: str
+    ahead: str
+    behind: str
+    dirty_recorded: str
+    dirty_now: str
+    verdict: str
+
+    def line(self) -> str:
+        """The `k=v` fields of `scan`'s `SNAPSHOT` line."""
+        return (f"recorded={self.recorded} head={self.head} ahead={self.ahead} behind={self.behind} "
+                f"dirty-recorded={self.dirty_recorded} dirty-now={self.dirty_now} verdict={self.verdict}")
+
+
+def judge(where: Path, recorded: str, dirty_recorded: str) -> Freshness:
     """BOOTSTRAP's freshness verdict, taken against `where`'s own HEAD and working tree.
 
     `recorded` comes from a header anyone can edit, and `rev-list` writes through `--output=<file>`:
@@ -368,9 +386,9 @@ def judge(where: Path, recorded: str, dirty_recorded: str) -> dict:
     # A header is anyone's text, and `scan`'s line reaches the session's context: echo only what passed.
     shown = recorded if OBJECT_NAME.match(recorded) else ("none" if not recorded else "invalid")
     flag = dirty_recorded or "unknown"
-    return {"recorded": shown, "head": head, "ahead": ahead, "behind": behind,
-            "dirty-recorded": flag if flag in ("yes", "no", "unknown") else "invalid", "dirty-now": dirty_now,
-            "verdict": "CURRENT" if current else "STALE"}
+    flag_shown = flag if flag in ("yes", "no", "unknown") else "invalid"
+    return Freshness(recorded=shown, head=head, ahead=ahead, behind=behind, dirty_recorded=flag_shown,
+                     dirty_now=dirty_now, verdict="CURRENT" if current else "STALE")
 
 
 # ---------------------------------------------------------------- the snapshot
@@ -587,9 +605,8 @@ def cmd_scan(args) -> int:
             print(f"SNAPSHOT {entry['path']} branch={branch} verdict=UNREADABLE reason={e.strerror.replace(' ', '-')}")
             printed += 1
             continue
-        verdict = judge(entry["path"], fields.get("commit", ""), fields.get("dirty", ""))
-        print(f"SNAPSHOT {entry['path']} branch={branch} "
-              + " ".join(f"{k}={v}" for k, v in verdict.items()))
+        freshness = judge(entry["path"], fields.get("commit", ""), fields.get("dirty", ""))
+        print(f"SNAPSHOT {entry['path']} branch={branch} {freshness.line()}")
         printed += 1
     if not printed:
         print("NONE")
