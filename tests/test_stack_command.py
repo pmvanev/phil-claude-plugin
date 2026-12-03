@@ -60,15 +60,24 @@ def test_push_pop_and_show_resolve_the_root_before_any_read():
     flat = _prose(STACK_PATH)
     assert "All three resolve `<root>` first, with `root`" in flat
     assert flat.index("resolve `<root>` first") < flat.index("## push")
+
+
+def test_the_stack_command_calls_the_scripts_worktree_subcommands():
     assert {"root", "stamp", "scan", "head", "carry"} <= _calls(COMMAND)
 
 
 def test_show_looks_elsewhere_before_it_may_render_unknown():
-    """Expectation 9: `SHA absent`, or several worktrees, send `show` to `scan` before `unknown`; and
-    `pop` on an absent snapshot looks there too, writing nothing."""
+    """Expectation 9: `SHA absent`, or several worktrees, send `show` to `scan` before `unknown`."""
+    assert ("skip `head` and go to *Found elsewhere*; `SHA absent` goes there too, before it may render `unknown`"
+            in _prose(STACK_PATH))
+
+
+def test_pop_on_an_absent_snapshot_looks_elsewhere_writing_nothing():
+    assert "`SHA absent` goes to *Found elsewhere*, writing nothing" in _prose(STACK_PATH)
+
+
+def test_found_elsewhere_reports_and_leaves_the_choice_to_the_human():
     flat = _prose(STACK_PATH)
-    assert "skip `head` and go to *Found elsewhere*; `SHA absent` goes there too, before it may render `unknown`" in flat
-    assert "`SHA absent` goes to *Found elsewhere*, writing nothing" in flat
     assert "report `SNAPSHOT-ELSEWHERE`" in flat and "**Leave the choice to the human**" in flat
 
 

@@ -16,6 +16,7 @@ prunable marker and the ahead/behind counts are what git prints, not what a fake
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -38,6 +39,12 @@ se = load()
 
 def git(cwd: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def commit_file(where: Path, name: str, message: str) -> None:
+    (where / name).write_text(f"{name}\n")
+    git(where, "add", name)
+    git(where, "commit", "-q", "-m", message)
 
 
 def run(cwd: Path, *args: str):
@@ -276,9 +283,7 @@ def test_stamp_fingerprints_the_root_it_is_given_not_the_shell(repo):
     though the shell sits in a main checkout that is clean and has moved on."""
     main, linked = repo
     here = linked["issue-1-one"]
-    (main / "b.txt").write_text("b\n")
-    git(main, "add", "b.txt")
-    git(main, "commit", "-q", "-m", "main moves on")
+    commit_file(main, "b.txt", "main moves on")
     (here / "untracked.txt").write_text("u\n")
     result = run(main, "stamp", "--root", str(here))
     assert (result.returncode, result.stdout.splitlines()) == (0, [f"commit: {short(here)}", "dirty: yes"])
@@ -318,6 +323,11 @@ def scan(cwd: Path, *extra: str):
     return result.returncode, result.stdout.splitlines()
 
 
+def fields(line: str) -> dict:
+    """A `SNAPSHOT` line's `key=value` pairs."""
+    return dict(f.split("=", 1) for f in line.split()[2:] if "=" in f)
+
+
 def test_a_snapshot_in_a_linked_worktree_is_named_from_the_main_checkout(repo):
     """Expectation 7: `/phil:resume` from the main checkout learns the snapshot exists."""
     main, linked = repo
@@ -334,27 +344,23 @@ def test_the_verdict_is_against_the_snapshots_own_worktree(repo):
     main, linked = repo
     here = linked["issue-1-one"]
     snapshot(here, short(here))
-    (main / "b.txt").write_text("b\n")
-    git(main, "add", "b.txt")
-    git(main, "commit", "-q", "-m", "main moves on")
+    commit_file(main, "b.txt", "main moves on")
     _, out = scan(main, "--except", str(main))
-    fields = dict(f.split("=", 1) for f in out[0].split()[2:])
-    assert fields["verdict"] == "CURRENT"
-    assert fields["recorded"] == short(here) and fields["head"] == short(here)
-    assert (fields["ahead"], fields["behind"]) == ("0", "0")
+    got = fields(out[0])
+    assert got["verdict"] == "CURRENT"
+    assert got["recorded"] == short(here) and got["head"] == short(here)
+    assert (got["ahead"], got["behind"]) == ("0", "0")
 
 
 def test_a_stale_snapshot_elsewhere_is_stale_with_its_distance(repo):
     main, linked = repo
     here = linked["issue-1-one"]
     snapshot(here, short(here))
-    (here / "c.txt").write_text("c\n")
-    git(here, "add", "c.txt")
-    git(here, "commit", "-q", "-m", "linked moves on")
+    commit_file(here, "c.txt", "linked moves on")
     _, out = scan(main, "--except", str(main))
-    fields = dict(f.split("=", 1) for f in out[0].split()[2:])
-    assert fields["verdict"] == "STALE"
-    assert (fields["ahead"], fields["behind"]) == ("0", "1")
+    got = fields(out[0])
+    assert got["verdict"] == "STALE"
+    assert (got["ahead"], got["behind"]) == ("0", "1")
 
 
 def test_a_dirty_flag_that_differs_is_stale(repo):
@@ -363,16 +369,16 @@ def test_a_dirty_flag_that_differs_is_stale(repo):
     snapshot(here, short(here), dirty="no")
     (here / "untracked.txt").write_text("u\n")
     _, out = scan(main, "--except", str(main))
-    fields = dict(f.split("=", 1) for f in out[0].split()[2:])
-    assert (fields["dirty-recorded"], fields["dirty-now"], fields["verdict"]) == ("no", "yes", "STALE")
+    got = fields(out[0])
+    assert (got["dirty-recorded"], got["dirty-now"], got["verdict"]) == ("no", "yes", "STALE")
 
 
 def test_an_unknown_recorded_commit_is_stale_and_unreachable(repo):
     main, linked = repo
     snapshot(linked["issue-1-one"], "0000000")
     _, out = scan(main, "--except", str(main))
-    fields = dict(f.split("=", 1) for f in out[0].split()[2:])
-    assert fields["verdict"] == "STALE" and fields["ahead"] == "unreachable" and fields["behind"] == "unreachable"
+    got = fields(out[0])
+    assert got["verdict"] == "STALE" and got["ahead"] == "unreachable" and got["behind"] == "unreachable"
 
 
 def test_several_snapshots_elsewhere_are_all_named(repo):
@@ -409,18 +415,21 @@ def test_a_hostile_recorded_commit_reaches_no_git_option(repo, hostile):
     here = linked["issue-1-one"]
     snapshot(here, hostile)
     _, out = scan(main, "--except", str(main))
-    fields = dict(f.split("=", 1) for f in out[0].split()[2:] if "=" in f)
-    assert fields["verdict"] == "STALE" and fields["ahead"] == "unreachable"
+    got = fields(out[0])
+    assert got["verdict"] == "STALE" and got["ahead"] == "unreachable"
     written = list(main.rglob("CLOBBERED*")) + list(here.rglob("CLOBBERED*"))
     assert not written, f"git wrote {written}"
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads a file whose mode is 0")
 def test_an_unreadable_snapshot_is_named_never_a_traceback(repo):
     main, linked = repo
     here = linked["issue-1-one"]
     path = snapshot(here, short(here))
     path.chmod(0)
     try:
+        with pytest.raises(PermissionError):  # Guard Assertion: the read really fails
+            path.read_bytes()
         code, out = scan(main, "--except", str(main))
     finally:
         path.chmod(0o600)
@@ -440,14 +449,29 @@ def test_scan_never_prints_a_word_of_the_exchanges(repo):
     assert "canary" not in result.stdout + result.stderr
 
 
-def test_scan_and_root_write_nothing(repo, tmp_path):
+def _untouched(main: Path, here: Path):
+    """The snapshot and a tracked file, byte for byte, and both trees' status."""
+    files = (here / SNAPSHOT, main / "a.txt")
+    return ({p: p.read_bytes() for p in files},
+            git(main, "status", "--porcelain"), git(here, "status", "--porcelain"))
+
+
+def test_root_writes_nothing(repo, tmp_path):
     main, linked = repo
     here = linked["issue-1-one"]
-    path = snapshot(here, short(here))
-    before = {p: p.read_bytes() for p in (path, main / "a.txt")}
+    snapshot(here, short(here))
     s = Session(main)
     s.edit(here / "a.txt")
-    assert root(main, s.save(tmp_path / "t.jsonl"))[0] == 0
+    transcript = s.save(tmp_path / "t.jsonl")
+    before = _untouched(main, here)
+    assert root(main, transcript)[0] == 0
+    assert _untouched(main, here) == before
+
+
+def test_scan_writes_nothing(repo):
+    main, linked = repo
+    here = linked["issue-1-one"]
+    snapshot(here, short(here))
+    before = _untouched(main, here)
     assert scan(main, "--except", str(main))[0] == 0
-    assert {p: p.read_bytes() for p in before} == before
-    assert git(main, "status", "--porcelain") == "" and git(here, "status", "--porcelain") == ""
+    assert _untouched(main, here) == before
