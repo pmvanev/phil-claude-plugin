@@ -384,3 +384,22 @@ Feature: Carry work across the session boundary without a re-briefing
     Given a session that decided something but edited and committed nothing
     When it is put down
     Then the resume point is written in the shell's worktree, and the report says it fell back there
+
+  @happy @fixture(51-unreadable-transcript-falls-back-to-the-shell) @contract-shape:pure-function
+  Scenario: A session whose record cannot be read falls back to its shell and says why
+    Given a diversion pushed where the session's own record of its work cannot be found
+    When the diversion is recorded
+    Then it goes to the shell's worktree, and the report says the record could not be read
+
+  @sad @fixture(52-early-push-then-edits-elsewhere-asks) @contract-shape:pure-function
+  Scenario: A diversion pushed in one worktree before work began in another stops for a question
+    Given a diversion pushed in the main checkout, then edits only in a linked worktree
+    When the session is put down
+    Then it asks which worktree the resume point belongs to, naming both, before writing anything
+
+  @sad @fixture(53-fallback-onto-an-unread-snapshot-asks) @contract-shape:pure-function
+  Scenario: A fallback never writes over a resume point the session has not read
+    Given a session whose record cannot show its work, and a resume point in the shell's worktree it never read
+    When it is put down
+    Then it asks before writing, saying that resume point may be another session's
+    And with no answer it writes nothing anywhere

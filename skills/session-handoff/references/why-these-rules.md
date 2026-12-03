@@ -94,11 +94,28 @@ stranding the frame. **`scan` passes git only a hex object name, behind `--end-o
 validator showed a header reading `commit: --output=X` made `rev-list` write a file (fixture-free;
 `tests/test_session_worktree.py` pins it).
 
-`root` misses two kinds of work: a file a shell command changed rather than an edit tool, and a
-subagent's edits, which live in the subagent's own transcript. Where such work is all a session did,
-`root` falls back to the shell's worktree; it never guesses. **`/phil:resume` gained `Bash(python3:*)` for `scan`**, over a
-`git worktree list` grant that could not read another worktree's dirty state and so could never call a
-snapshot there current.
+**A fallback is a guess, so `HELD` guards it**, added after the EDD review of card 89 found two ways
+to write over another session's snapshot: an unreadable transcript, and work `root` cannot see. The
+live evidence runs met the second twice — one session wrote a file through a heredoc, another through
+`sed -i` — so `root` now parses plain shell writes and every git verb that changes a worktree's files,
+index or HEAD. It still misses a subagent's edits, which live in the subagent's own transcript, and a
+write it cannot parse. Where such work is all a session did, `root` falls back to the shell's worktree,
+and `HELD` makes the caller ask before overwriting a snapshot there that the session is not known to
+have read; after an unreadable transcript, that is any snapshot there.
+
+A session that read the snapshot continues it: `/phil:resume`, talk, then a handoff is the commonest
+read-only session, and asking it every time would turn the guard into noise. Only a read that puts the
+snapshot's text before the session counts. `/phil:stack show` runs `head` through the script and sees
+only the stack, so counting it as a read let a later push overwrite another session's snapshot unasked.
+`root` cuts a heredoc's body before parsing, because a body line such as `git commit failed` would
+otherwise mark a worktree and silence the guard. For the same reason it splits commands only outside
+quotes: a `;` in a commit message is text. A shell command that exited non-zero still counts, since
+`sed -i … && pytest` writes before the tests fail; only a call that never ran is skipped. `scan` echoes
+a header's `commit:` and `dirty:` only when they are well formed, and `invalid` otherwise, because its
+line reaches the session's context.
+
+**`/phil:resume` gained `Bash(python3:*)` for `scan`**, over a `git worktree list` grant that could not
+read another worktree's dirty state and so could never call a snapshot there current.
 
 ## Why the projection exists, and why it is write-only
 

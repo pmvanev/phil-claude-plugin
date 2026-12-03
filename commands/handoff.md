@@ -38,8 +38,9 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py record --file <root>/
 ```
 
 **`<root>` is the worktree the session worked in, never assumed to be the shell's.** `root` reads it
-from the session's transcript; where it names several worktrees, ask which and write nothing until the
-developer answers. The skill owns the rule, under *Which worktree holds it*.
+from the session's transcript. Where it names several worktrees, or prints `HELD` after falling back to
+the shell's, ask and write nothing until the developer answers. The skill owns the rule, under *Which
+worktree holds it*.
 
 `head` prints `SHA <h1>` from the same read; `write` prints `WROTE <h>`, the hash `record` takes. **Never
 the Write tool on the snapshot**: it refuses a file it has not Read whole, and reading it whole pulls the

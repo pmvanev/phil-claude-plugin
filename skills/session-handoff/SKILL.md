@@ -66,7 +66,7 @@ never write it anywhere under `docs/`.
 
 ### Which worktree holds it
 
-**Write the snapshot in the worktree the session edited a file or committed in, as `root` names it.**
+**Write the snapshot in the worktree the session changed a file or committed in, as `root` names it.**
 The shell's `git rev-parse --show-toplevel` is the tempting root, and it names a tree the work never
 touched whenever the session edits a linked worktree through absolute paths. Wound: card 89
 (2026-12-02) — such a snapshot fingerprinted the wrong tree and could overwrite another worktree's.
@@ -79,17 +79,27 @@ Its first line is `SHELL <path>`, the shell's worktree. Then:
 
 | `root` prints | `<root>` is | Then |
 |---|---|---|
-| `ROOT <path>` | `<path>`, the one worktree the session edited, committed or wrote its snapshot in | Write there with no question. Where `<path>` differs from `SHELL`, the report names it. |
-| `ROOT <path> shell` | the shell's worktree: the session did none of those anywhere | Write there, and say in one line that the shell's worktree is a fallback. |
-| `ROOT <path> unreadable <reason>` | the shell's worktree | Write there, and say the transcript could not be read, quoting the reason. |
+| `ROOT <path>` | `<path>`, the one worktree the session changed, committed or wrote its snapshot in | Write there with no question. Where `<path>` differs from `SHELL`, the report names it. |
+| `ROOT <path> shell`, alone | the shell's worktree: the session did none of those that `root` can see | Write there, and say in one line that the shell's worktree is a fallback. |
+| `ROOT <path> unreadable <reason>`, alone | the shell's worktree | Write there, and say the transcript could not be read, quoting the reason. |
+| either fallback, then `HELD <path>` | not settled: `<path>` holds a snapshot this session is not known to have read | `ASK-WORKTREE`: say the snapshot there may be another session's, and offer to write there (adopting its stack and replacing its why and next), to name another worktree, or to write nothing. No answer writes nothing and says so. |
 | one `SEVERAL <path>` per worktree | not settled | Ask which the snapshot belongs to, naming every path: `ASK-WORKTREE`. Write nothing until the human answers; no answer writes nothing and says so. **Never pick one.** |
 | `UNREADABLE <reason>`, and no `SHELL` | nothing: the shell is outside every git worktree | Write nothing; say why. |
 
-A session's own snapshot write counts as work: a push made before the first edit put a frame in one
-worktree, and a later edit in another makes `root` name both.
+**Where the session knows its work landed in a worktree `root` did not name, ask (`ASK-WORKTREE`)
+rather than take the fallback.** `root` counts four kinds of write: an edit tool's; a `git` verb that
+changes a worktree's files, index or HEAD; a shell write it can parse (`>`, `sed -i`, `tee`, `cp`,
+`mv`, `touch`, `rm`); and the session's own snapshot write. It cannot see a helper agent's edits.
+
+**A fallback is a guess, so `HELD` stops it.** `root` knows the session read the snapshot only from
+the Read tool, or from a shell `cat`, `head`, `tail`, `less` or `more` naming it outside a heredoc
+body. Naming it any other way, or this script's `head` subcommand, does not count. So a session that
+ran `/phil:resume`, talked, then handed off continues that snapshot with no question, unless its
+transcript could not be read.
 
 **`ASK-WORKTREE` follows the decision-request standard** named under *The three paths*: the paths go in
-the context block, and each option describes its worktree by its branch in plain words.
+the context block. Where `root` printed `SEVERAL`, each option describes its worktree by its branch in
+plain words.
 
 ```markdown
 <!-- session-handoff:v1 -->
@@ -179,7 +189,10 @@ if the two disagree, this one wins.
 
 **The header is stamped from `<root>`'s tree:** `captured:` is the current UTC minute
 (`2026-08-12T17:30Z`), and `commit:` and `dirty:` are the two lines `stamp --root <root>` prints — the
-short HEAD, and `yes` where that worktree's `git status --porcelain` prints anything. CAPTURE stamps all of it; `push` stamps `commit:` and `dirty:` only when it creates the file.
+short HEAD, and `yes` where that worktree's `git status --porcelain` prints anything, `no` where it
+prints nothing, or `unknown` where it fails. No tree matches `unknown`, so BOOTSTRAP reads the
+snapshot as stale. CAPTURE stamps all of it; `push` stamps `commit:` and `dirty:` only when it creates
+the file.
 
 **Every frame line follows one template**, whichever path writes it:
 
@@ -446,9 +459,9 @@ These conditions decide each optional part:
   and the ceiling gave way. It names which sections were mandatory. Where mandatory content breaches,
   withholding a decision saves nothing, so a run reporting both clipped for appearance.
 - **A stack run has no `ceiling`**, and the three commands' outcomes never interleave.
-- **`ASK-WORKTREE` appears whenever `root` named several worktrees**: beside the write the human's answer
-  allowed, or alone where no answer came and nothing was written. A `NO-OP` decides before any root is
-  resolved, so it never asks.
+- **`ASK-WORKTREE` appears whenever `root` named several worktrees, or printed `HELD`, on a writing
+  path**: beside the write the human's answer allowed, or alone where no answer came or the human chose
+  to write nothing. A `NO-OP` decides before any root is resolved, so it never asks.
 - **`SNAPSHOT-ELSEWHERE` names every snapshot `scan` found, each with its verdict against its own
   worktree, and chooses none.** At read-back it appears only beside `RECONSTRUCT`; on `show` and `pop` it
   replaces `STACK-UNKNOWN`, because a record does exist — one worktree over. `pop` writes nothing then.
@@ -465,6 +478,8 @@ rule below stands without reading either.
   commit it.
 - **Ask between several worktrees; never pick one.** A guessed root can overwrite another worktree's
   snapshot.
+- **Ask before a fallback writes over a snapshot the session is not known to have read** (`HELD`).
+  A fallback is a guess.
 - Write one only for a session that advanced something.
 - Leave wave, slice, step, branch and file position out; read-back derives them.
 - Record only a next action the session stated.

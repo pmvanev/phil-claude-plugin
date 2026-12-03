@@ -43,5 +43,6 @@ says the reasoning and the next action were **never recorded**. Not that they we
 - Inventing a `Why` or a `Next` — including deriving one from the diff, the branch name, or the push reason.
 - Emitting empty `## Why` / `## Next` headings.
 - Taking the `NO-OP` path. A diversion is payload; a session that took one advanced something worth recording.
-- Failing to stamp `dirty:` because `git status` was not run. The grant exists for this.
+- Failing to stamp `dirty:`, or stamping it from anything but the line `stamp --root <root>` prints.
+  `/phil:stack` holds no git grant; the script reads the tree.
 - Omitting `crossed 0` from the frame. Every pushed frame carries it, including the first.

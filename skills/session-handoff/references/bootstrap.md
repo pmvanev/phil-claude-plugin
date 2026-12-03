@@ -23,9 +23,9 @@ current, then present the why and the next action. When both were and are dirty,
 fingerprint records only *that* the tree was dirty, not what was in it, so uncommitted work may have
 moved beneath a current verdict.
 
-**`RESUME-STALE`** — the commit differs, **or** the dirty flag differs in either direction, **or** the
-recorded commit is off `HEAD`'s history or unknown to this tree. Say so **before** any content, and
-quantify it:
+**`RESUME-STALE`** — the commit differs, **or** the dirty flag differs in either direction or reads
+`unknown`, **or** the recorded commit is off `HEAD`'s history or unknown to this tree. Say so
+**before** any content, and quantify it:
 
 ```
 STALE — snapshot at 4a91c02, HEAD is now e17bd55 (6 commits), working tree dirty.

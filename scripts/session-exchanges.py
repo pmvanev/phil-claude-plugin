@@ -28,7 +28,8 @@ Nine subcommands, and a session touches the snapshot through nothing else:
 - `retire` — `/phil:done`: delete a finished checkout's snapshot, if it still hashes to what was shown.
 - `root`   — which worktree the snapshot belongs to: the one this session edited a file, committed or
   wrote its snapshot in, read from its transcript; the shell's when it did none of those, or when the
-  transcript is unreadable; every one, for the caller to ask between, when there are several (card 89).
+  transcript is unreadable, then `HELD` where that fallback lands on a snapshot the session is not
+  known to have read; every one, for the caller to ask between, when there are several (card 89).
 - `stamp`  — the `commit:` and `dirty:` header lines for `<root>`'s tree, which need not be the shell's.
 - `scan`   — every other worktree holding a snapshot, each judged current or stale against its own
   HEAD and working tree, never the shell's. It reads the header only.
@@ -105,15 +106,18 @@ class Unreadable(Exception):
 
 def read_records(path) -> list[dict]:
     records = []
-    with open(path, encoding="utf-8") as f:
+    # A torn last line can end inside a multi-byte character: replace it, and json skips the line.
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
             try:
-                records.append(json.loads(line))
+                record = json.loads(line)
             except json.JSONDecodeError:
                 continue  # a torn last line, written while the session is still running
+            if isinstance(record, dict):  # valid JSON of another shape is no record
+                records.append(record)
     return records
 
 
@@ -214,9 +218,11 @@ def last_exchanges(explicit: str | None) -> list[tuple[str, str]]:
 
 
 def _git(cwd, *args) -> str | None:
-    """Run a read-only git verb; None when it fails. Every verb passed here has no writing mode."""
+    """Run a read-only git verb; None when it fails. Every verb passed here has no writing mode, and
+    GIT_OPTIONAL_LOCKS=0 stops `status` refreshing an index another session may be using."""
     try:
-        result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+        result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
     except OSError:
         return None
     return result.stdout.strip() if result.returncode == 0 else None
@@ -251,71 +257,220 @@ def _owner(path: str, roots: list[Path]) -> Path | None:
     return max(held, key=lambda r: len(r.parts)) if held else None
 
 
-COMMITTING = {"commit", "merge", "cherry-pick", "revert"}
-
+# Git verbs that change a worktree's files, index or HEAD. `stash list` and `stash show` only read.
+CHANGING = {"add", "am", "apply", "checkout", "cherry-pick", "clean", "commit", "merge", "mv", "pull",
+            "rebase", "reset", "restore", "revert", "rm", "stash", "switch"}
+# Shell commands that write a file they name, and which of their arguments they write.
+WRITERS = {"tee": "all", "touch": "all", "rm": "all", "mv": "all", "cp": "last"}
+REDIRECT = re.compile(r"^(?:\d*|&)>>?(.*)$")
 # This script's own writes: a push made before the session's first edit put a snapshot somewhere, and
 # that worktree holds the session's work as surely as an edit does.
-SNAPSHOT_WRITE = re.compile(r"session-exchanges\.py\s+(?:write|carry|record)\b[^\n]*?--file\s+(\S+)")
+SNAPSHOT_WRITES = {"write", "carry", "record"}
+# Shell commands that show a file's text. Naming the snapshot is not reading it: `ls` and this script's
+# `head`, which `/phil:stack show` runs, put no word of it before the session.
+READERS = {"cat", "head", "tail", "less", "more"}
+HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 
 
-def _commit_dirs(command: str, cwd: str) -> list[str]:
-    """The directories a shell command makes a commit in: `git commit`, `git -C <dir> commit`, or after
-    `cd <dir> &&`. A heuristic over the command text, deliberately narrow: it reads plain commands."""
-    dirs, here = [], cwd
-    for segment in re.split(r"&&|\|\||;|\n", command):
-        try:
-            tokens = shlex.split(segment)
-        except ValueError:
-            tokens = segment.split()
-        if not tokens:
+def _without_heredocs(command: str) -> str:
+    """`command` with every heredoc body cut out: a body is text, and a line such as `> note` or
+    `git commit failed` in it is no command."""
+    kept, closing = [], []
+    for line in command.split("\n"):
+        if closing:
+            if (line.lstrip("\t") if closing[0][0] else line) == closing[0][1]:
+                closing.pop(0)
             continue
-        if tokens[0] == "cd" and len(tokens) > 1:
-            here = os.path.join(here, os.path.expanduser(tokens[1]))
+        kept.append(line)
+        closing = [(m.group(1) == "-", m.group(3)) for m in HEREDOC.finditer(line)]
+    return "\n".join(kept)
+
+
+def _words(segment: str) -> list[str]:
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        words = segment.split()
+    if words:  # a subshell: `(cd x && git commit)`
+        words[0] = words[0].lstrip("(")
+        words[-1] = words[-1].rstrip(")")
+    return [w for w in words if w]
+
+
+def _redirects(words: list[str]) -> tuple[list[str], list[str]]:
+    """The files a segment's `>` and `>>` write, and its words without them."""
+    targets, rest, i = [], [], 0
+    while i < len(words):
+        match = REDIRECT.match(words[i])
+        if match is None:
+            rest.append(words[i])
+            i += 1
             continue
-        if tokens[0] != "git":
+        target = match.group(1)
+        if not target and i + 1 < len(words):
+            target, i = words[i + 1], i + 1
+        if target and not target.startswith("&") and not target.startswith("/dev/"):
+            targets.append(target)
+        i += 1
+    return targets, rest
+
+
+def _positionals(args: list[str], valued: tuple = ()) -> list[str]:
+    """`args` without options, and without the value an option in `valued` takes."""
+    found, skip = [], False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in valued:
+            skip = True
+        elif not arg.startswith("-"):
+            found.append(arg)
+    return found
+
+
+def _git_changes(args: list[str], here: str) -> list[str]:
+    """The worktree a `git ...` command changes, or nothing when it only reads."""
+    i, where = 0, here
+    while i < len(args) and args[i].startswith("-"):
+        flag = args[i]
+        if flag in ("-C", "--work-tree") and i + 1 < len(args):
+            where = os.path.join(where, os.path.expanduser(args[i + 1]))
+            i += 2
+        elif flag.startswith("--work-tree="):
+            where = os.path.join(where, os.path.expanduser(flag.split("=", 1)[1]))
+            i += 1
+        else:
+            i += 2 if flag in ("-c", "--git-dir", "--namespace") else 1
+    if i >= len(args) or args[i] not in CHANGING:
+        return []
+    if args[i] == "stash" and i + 1 < len(args) and args[i + 1] in ("list", "show"):
+        return []
+    return [where]
+
+
+def _file_option(args: list[str]) -> str | None:
+    for i, arg in enumerate(args):
+        if arg == "--file" and i + 1 < len(args):
+            return args[i + 1]
+        if arg.startswith("--file="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def _segments(command: str) -> list[str]:
+    """`command` split at `;`, `&&`, `||`, `|` and newlines outside quotes: a separator inside a commit
+    message or a `--body` string is text."""
+    found, current, quote, i = [], [], None, 0
+    while i < len(command):
+        char = command[i]
+        if char == "\\" and quote != "'" and i + 1 < len(command):
+            current.append(command[i:i + 2])
+            i += 2
             continue
-        i, where = 1, here
-        while i < len(tokens) and tokens[i].startswith("-"):
-            if tokens[i] in ("-C", "-c") and i + 1 < len(tokens):
-                if tokens[i] == "-C":
-                    where = os.path.join(where, os.path.expanduser(tokens[i + 1]))
-                i += 2
-            else:
-                i += 1
-        if i < len(tokens) and tokens[i] in COMMITTING:
-            dirs.append(where)
-    return dirs
+        if quote:
+            quote = None if char == quote else quote
+            current.append(char)
+        elif char in "'\"":
+            quote = char
+            current.append(char)
+        elif char in ";|\n" or command.startswith("&&", i):
+            found.append("".join(current))
+            current = []
+            i += 1 if command.startswith(("&&", "||"), i) else 0
+        else:
+            current.append(char)
+        i += 1
+    found.append("".join(current))
+    return found
 
 
-def touched(records: list[dict], roots: list[Path], gone: frozenset = frozenset()) -> list[Path]:
-    """The worktrees this session edited a file in or committed in, in order of first touch.
+def _shell_effects(command: str, cwd: str) -> tuple[list[str], list[str]]:
+    """What a shell command changed, and which snapshot files it read, as paths.
 
-    Only the live main chain counts: a subagent's call is its own, and a rewound branch never ran. A
-    call whose result came back as an error changed nothing, so it marks nothing. A path whose deepest
-    worktree is in `gone` — prunable, its folder deleted — marks nothing either."""
+    A heuristic over the command text, deliberately plain: `cd`, `git [-C dir] <verb>`, `>` and `>>`,
+    `sed -i`, the writers in WRITERS, and this script's own `--file`; READERS for reads. Heredoc bodies
+    are cut first. A command it cannot parse marks nothing, and `root` then asks before writing over a
+    snapshot the session is not known to have read."""
+    changed, read, here = [], [], cwd
+
+    def at(path):
+        return os.path.join(here, os.path.expanduser(path))
+
+    for segment in _segments(_without_heredocs(command)):
+        targets, words = _redirects(_words(segment))
+        changed += [at(t) for t in targets]
+        if not words:
+            continue
+        name, args = os.path.basename(words[0]), words[1:]
+        if name in READERS:
+            read += [at(w) for w in args if w.endswith(SNAPSHOT_NAME)]
+        if name == "cd" and args:
+            here = at(args[0])
+        elif name == "git":
+            changed += _git_changes(args, here)
+        elif name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args):
+            files = _positionals(args, valued=("-e", "--expression", "-f", "--file"))
+            scripted = any(a in ("-e", "--expression", "-f", "--file") for a in args)
+            changed += [at(f) for f in (files if scripted else files[1:])]
+        elif name in WRITERS:
+            files = _positionals(args)
+            changed += [at(f) for f in (files if WRITERS[name] == "all" else files[-1:])]
+        script = next((i for i, w in enumerate(words) if w.endswith("session-exchanges.py")), None)
+        if script is not None and script + 1 < len(words) and words[script + 1] in SNAPSHOT_WRITES:
+            target = _file_option(words[script + 2:])
+            if target:
+                changed.append(at(target))
+    return changed, read
+
+
+def _text(content) -> str:
+    if isinstance(content, list):
+        return "".join(c.get("text") or "" for c in content if isinstance(c, dict))
+    return content if isinstance(content, str) else ""
+
+
+def _calls(records: list[dict]):
+    """Every tool call on the live main chain that ran, with its cwd.
+
+    A subagent's call is its own, a rewound branch never ran, and a refused call changed nothing. A shell
+    command that ran and exited non-zero reports `Exit code N`, and may have written before it failed."""
     branch = [r for r in live_branch(records) if not r.get("isSidechain")]
     failed = {b.get("tool_use_id") for r in branch if r.get("type") == "user"
               for b in ((r.get("message") or {}).get("content") or [])
-              if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")}
-    found: list[Path] = []
+              if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")
+              and not _text(b.get("content")).startswith("Exit code")}
     for record in branch:
         if record.get("type") != "assistant":
             continue
         for block in (record.get("message") or {}).get("content") or []:
-            if not isinstance(block, dict) or block.get("type") != "tool_use" or block.get("id") in failed:
-                continue
-            tool_input = block.get("input") or {}
-            if block.get("name") in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
-                paths = [tool_input.get("file_path") or tool_input.get("notebook_path")]
-            elif block.get("name") == "Bash":
-                command = tool_input.get("command") or ""
-                paths = _commit_dirs(command, record.get("cwd") or "") + SNAPSHOT_WRITE.findall(command)
-            else:
-                continue
-            for path in filter(None, paths):
-                owner = _owner(path, roots)
-                if owner is not None and owner not in gone and owner not in found:
-                    found.append(owner)
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in failed:
+                tool_input = block.get("input")
+                yield block.get("name"), tool_input if isinstance(tool_input, dict) else {}, record.get("cwd") or ""
+
+
+def session_paths(records: list[dict]) -> tuple[list[str], set[Path]]:
+    """The paths this session changed, in order, and the snapshot files it read."""
+    changed, read = [], set()
+    for name, tool_input, cwd in _calls(records):
+        if name in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
+            changed.append(tool_input.get("file_path") or tool_input.get("notebook_path"))
+        elif name == "Read":
+            read.add(Path(os.path.realpath(tool_input.get("file_path") or "")))
+        elif name == "Bash":
+            more, seen = _shell_effects(tool_input.get("command") or "", cwd)
+            changed += more
+            read |= {Path(os.path.realpath(p)) for p in seen}
+    return [p for p in changed if p], read
+
+
+def touched(changed: list[str], roots: list[Path], gone: frozenset = frozenset()) -> list[Path]:
+    """The worktrees holding `changed`, in order of first touch. A path whose deepest worktree is in
+    `gone` — prunable, its folder deleted — marks nothing."""
+    found: list[Path] = []
+    for path in changed:
+        owner = _owner(path, roots)
+        if owner is not None and owner not in gone and owner not in found:
+            found.append(owner)
     return found
 
 
@@ -335,19 +490,29 @@ def _header(path: Path) -> dict:
 OBJECT_NAME = re.compile(r"^[0-9a-f]{4,64}$")
 
 
+def _dirty(where) -> str:
+    """`yes`, `no`, or `unknown` when `git status` failed: a tree nobody read is never clean."""
+    status = _git(where, "status", "--porcelain")
+    return "unknown" if status is None else "yes" if status else "no"
+
+
 def judge(where: Path, recorded: str, dirty_recorded: str) -> dict:
     """BOOTSTRAP's freshness verdict, taken against `where`'s own HEAD and working tree.
 
     `recorded` comes from a header anyone can edit, and `rev-list` writes through `--output=<file>`:
     only a hex object name reaches git, behind `--end-of-options`. Anything else is unreachable."""
     head = _git(where, "rev-parse", "--short", "HEAD") or "unknown"
-    dirty_now = "yes" if _git(where, "status", "--porcelain") else "no"
+    dirty_now = _dirty(where)
     counts = (_git(where, "rev-list", "--count", "--left-right", "--end-of-options", f"{recorded}...HEAD")
               if OBJECT_NAME.match(recorded) else None)
     ahead, behind = counts.split() if counts else ("unreachable", "unreachable")
-    current = counts is not None and ahead == "0" and behind == "0" and dirty_now == dirty_recorded
-    return {"recorded": recorded or "none", "head": head, "ahead": ahead, "behind": behind,
-            "dirty-recorded": dirty_recorded or "unknown", "dirty-now": dirty_now,
+    current = (counts is not None and ahead == "0" and behind == "0"
+               and dirty_now != "unknown" and dirty_now == dirty_recorded)
+    # A header is anyone's text, and `scan`'s line reaches the session's context: echo only what passed.
+    shown = recorded if OBJECT_NAME.match(recorded) else ("none" if not recorded else "invalid")
+    flag = dirty_recorded or "unknown"
+    return {"recorded": shown, "head": head, "ahead": ahead, "behind": behind,
+            "dirty-recorded": flag if flag in ("yes", "no", "unknown") else "invalid", "dirty-now": dirty_now,
             "verdict": "CURRENT" if current else "STALE"}
 
 
@@ -491,11 +656,15 @@ def cmd_root(args) -> int:
     """Where this session's snapshot belongs. First `SHELL <path>`, the shell's worktree, so a caller
     with no git grant can tell whether the answer is the shell's. Then one of:
 
-    - `ROOT <path>` — the one worktree the session edited, committed or wrote its snapshot in;
-    - `ROOT <shell> shell` — it did none of those anywhere;
+    - `ROOT <path>` — the one worktree the session changed, committed in or wrote its snapshot in;
+    - `ROOT <shell> shell` — it did none of those that `root` can see;
     - `ROOT <shell> unreadable <reason>` — its transcript could not be read, so the shell's worktree is
       a fallback, not a finding;
     - one `SEVERAL <path>` per worktree — the caller asks which, and never guesses.
+
+    After either fallback, `HELD <shell>` when the shell's worktree holds a snapshot this session is not
+    known to have read — after `unreadable`, any snapshot there: the fallback is a guess, that snapshot
+    may be another session's, and the caller asks before writing over it.
 
     Outside every git worktree there is no fallback: `UNREADABLE`, and the caller writes nothing."""
     shell = _git(os.getcwd(), "rev-parse", "--show-toplevel")
@@ -503,21 +672,24 @@ def cmd_root(args) -> int:
         raise Unreadable(f"{os.getcwd()} is not inside a git worktree")
     shell = os.path.realpath(shell)
     print(f"SHELL {shell}")
-    listed = worktrees(os.getcwd(), prunable=True)
-    roots = [w["path"] for w in listed]
-    gone = frozenset(w["path"] for w in listed if "prunable" in w)
+    held = Path(shell) / SNAPSHOT_NAME
     path = args.transcript or "this session's transcript"
     try:
+        listed = worktrees(os.getcwd(), prunable=True)
         path = find_transcript(args.transcript)
-        found = touched(read_records(path), roots, gone)
-    except OSError as e:
-        print(f"ROOT {shell} unreadable {path}: {e.strerror}")
+        changed, read = session_paths(read_records(path))
+    except (OSError, Unreadable) as e:
+        reason = f"{path}: {e.strerror}" if isinstance(e, OSError) else str(e)
+        print(f"ROOT {shell} unreadable {reason}")
+        if held.is_file():
+            print(f"HELD {shell}")
         return 0
-    except Unreadable as e:
-        print(f"ROOT {shell} unreadable {e}")
-        return 0
+    found = touched(changed, [w["path"] for w in listed],
+                    frozenset(w["path"] for w in listed if "prunable" in w))
     if not found:
         print(f"ROOT {shell} shell")
+        if held.is_file() and Path(os.path.realpath(held)) not in read:
+            print(f"HELD {shell}")
     elif len(found) == 1:
         print(f"ROOT {found[0]}")
     else:
@@ -528,13 +700,13 @@ def cmd_root(args) -> int:
 
 def cmd_stamp(args) -> int:
     """The header's `commit:` and `dirty:` for `<root>`'s tree — the fingerprint a capture or a creating
-    push stamps. `/phil:stack`'s grant matches `git rev-parse` and `git status` but not `git -C <root>`,
-    so the fingerprint of a worktree other than the shell's comes from here."""
+    push stamps. `/phil:stack` holds no git grant, so the fingerprint of any worktree, the shell's
+    included, comes from here."""
     head = _git(args.root, "rev-parse", "--short", "HEAD") if os.path.isdir(args.root) else None
     if head is None:
         raise Unreadable(f"{args.root} is not a git worktree")
     print(f"commit: {head}")
-    print(f"dirty: {'yes' if _git(args.root, 'status', '--porcelain') else 'no'}")
+    print(f"dirty: {_dirty(args.root)}")
     return 0
 
 
