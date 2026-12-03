@@ -108,6 +108,14 @@ def _outcomes(manifest: Path) -> list[str]:
     return [tok.strip() for item in items for tok in str(item).split("+") if tok.strip()]
 
 
+def _runs(manifest: Path) -> list[set[str]]:
+    """Each run's outcomes on their own. A list `expected_decision` holds one entry per run, so two
+    outcomes stand beside each other only when one entry names both."""
+    raw = json.loads(manifest.read_text())["expected_decision"]
+    return [{tok.strip() for tok in str(item).split("+") if tok.strip()}
+            for item in (raw if isinstance(raw, list) else [raw])]
+
+
 def test_every_fixture_is_registered_in_the_readme():
     """The README is the fixture register per SKILL.md. A fixture missing from it is invisible."""
     register = (SKILL_DIR / "self-test" / "README.md").read_text()
@@ -163,17 +171,29 @@ def test_a_snapshot_elsewhere_never_stands_beside_a_current_or_stale_verdict(man
 
 
 @pytest.mark.parametrize("manifest", ELSEWHERE_FIXTURES, ids=lambda p: p.parent.name)
-def test_a_snapshot_elsewhere_stands_on_a_read_back_or_a_stack_path(manifest):
-    """On read-back it stands beside `RECONSTRUCT`; on `show` and `pop` it replaces `STACK-UNKNOWN`,
-    beside nothing but stack outcomes. A capture never scans."""
-    others = set(_outcomes(manifest)) - WORKTREE
-    assert "RECONSTRUCT" in others or others <= STACK, (
-        f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(others)}, "
-        f"which is neither a reconstructing read-back nor a stack run"
-    )
+def test_a_snapshot_elsewhere_stands_on_a_read_back_or_alone_on_a_stack_path(manifest):
+    """SKILL.md's grammar: on read-back it stands beside `RECONSTRUCT`; on `show` and `pop` it is one
+    alternative among the stack outcomes, after an optional `ASK-WORKTREE`, so it replaces
+    `STACK-UNKNOWN` rather than standing beside it. A capture never scans. Judged per run."""
+    for run in _runs(manifest):
+        if "SNAPSHOT-ELSEWHERE" in run:
+            assert "RECONSTRUCT" in run or run <= WORKTREE, (
+                f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(run - WORKTREE)} in one "
+                f"run, which is neither a reconstructing read-back nor a stack run's one outcome"
+            )
 
 
 ASK_WORKTREE_FIXTURES = _subset(lambda m: "ASK-WORKTREE" in _outcomes(m), "ask-worktree")
+
+
+@pytest.mark.parametrize("manifest", ASK_WORKTREE_FIXTURES, ids=lambda p: p.parent.name)
+def test_ask_worktree_never_stands_beside_a_no_op(manifest):
+    """SKILL.md's grammar makes `NO-OP` and `ASK-WORKTREE` alternatives: a `NO-OP` decides before any root
+    is resolved, so it never asks. Judged per run."""
+    for run in _runs(manifest):
+        assert not {"ASK-WORKTREE", "NO-OP"} <= run, (
+            f"{manifest.parent.name} expects ASK-WORKTREE beside NO-OP in one run"
+        )
 
 
 @pytest.mark.parametrize("manifest", ASK_WORKTREE_FIXTURES, ids=lambda p: p.parent.name)
