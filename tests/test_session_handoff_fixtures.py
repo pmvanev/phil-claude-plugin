@@ -162,12 +162,15 @@ ELSEWHERE_FIXTURES = _subset(lambda m: "SNAPSHOT-ELSEWHERE" in _outcomes(m), "sn
 @pytest.mark.parametrize("manifest", ELSEWHERE_FIXTURES, ids=lambda p: p.parent.name)
 def test_a_snapshot_elsewhere_never_stands_beside_a_current_or_stale_verdict(manifest):
     """`scan` runs only where this worktree holds no snapshot, so the one freshness verdict that can
-    stand beside it is `RECONSTRUCT` (SKILL.md, "At read-back it appears only beside `RECONSTRUCT`")."""
-    freshness = set(_outcomes(manifest)) & FRESHNESS
-    assert freshness <= {"RECONSTRUCT"}, (
-        f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(freshness)}; "
-        f"a snapshot found elsewhere means none was read here"
-    )
+    stand beside it is `RECONSTRUCT` (SKILL.md, "At read-back it appears only beside `RECONSTRUCT`").
+    Judged per run."""
+    for run in _runs(manifest):
+        if "SNAPSHOT-ELSEWHERE" in run:
+            freshness = run & FRESHNESS
+            assert freshness <= {"RECONSTRUCT"}, (
+                f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(freshness)} in one run; "
+                f"a snapshot found elsewhere means none was read here"
+            )
 
 
 @pytest.mark.parametrize("manifest", ELSEWHERE_FIXTURES, ids=lambda p: p.parent.name)
@@ -198,11 +201,15 @@ def test_ask_worktree_never_stands_beside_a_no_op(manifest):
 
 @pytest.mark.parametrize("manifest", ASK_WORKTREE_FIXTURES, ids=lambda p: p.parent.name)
 def test_ask_worktree_never_stands_beside_a_read_back_outcome(manifest):
-    """`ASK-WORKTREE` asks on a writing path; a read-back writes nothing, so it never asks."""
-    read_back = set(_outcomes(manifest)) & (FRESHNESS | OWNER | BOARD)
-    assert not read_back, (
-        f"{manifest.parent.name} expects ASK-WORKTREE beside the read-back outcomes {sorted(read_back)}"
-    )
+    """`ASK-WORKTREE` asks on a writing path; a read-back writes nothing, so it never asks. Judged per
+    run."""
+    for run in _runs(manifest):
+        if "ASK-WORKTREE" in run:
+            read_back = run & (FRESHNESS | OWNER | BOARD)
+            assert not read_back, (
+                f"{manifest.parent.name} expects ASK-WORKTREE beside the read-back outcomes "
+                f"{sorted(read_back)} in one run"
+            )
 
 
 BOARD_FIXTURES = _subset(lambda m: bool(set(_outcomes(m)) & BOARD), "board-checking")

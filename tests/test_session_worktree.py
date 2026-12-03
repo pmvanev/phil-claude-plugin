@@ -504,14 +504,29 @@ def test_a_transcript_line_that_is_no_record_is_skipped(repo, tmp_path, line):
 
 def test_a_tool_input_of_the_wrong_shape_on_the_live_chain_is_ignored(repo, tmp_path):
     """Code review R045, 2026-12-03: on the live chain, where a shape matters. Other wrong shapes raise a
-    traceback, waived by the developer on 2026-12-03 (R043, R046): skipping their records cut the chain
-    and named the wrong worktree silently (R047)."""
+    traceback, waived by the developer on 2026-12-03 (R043, R046)."""
     main, linked = repo
     s = Session(main)
     s.edit(linked["issue-1-one"] / "a.txt")
     s.raw({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "t", "name": "Bash", "input": "text"}]}})
     assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {linked['issue-1-one']}"])
+
+
+def test_a_corrupt_record_mid_chain_stops_root_rather_than_name_the_shell(repo, tmp_path):
+    """Code review R047 and R048, 2026-12-03: skipping a record of the wrong shape cut the chain, so an
+    edit before it went unseen and `root` named the shell's worktree with no sign. The developer waived
+    the crash instead: `root` stops with a traceback, which the skill reads as write nothing. The record
+    sits mid-chain, a prompt and a reply after it, so the walk from the tip must cross it."""
+    main, linked = repo
+    s = Session(main)
+    s.edit(linked["issue-1-one"] / "a.txt")
+    s.raw({"type": "user", "message": "text"})
+    s.human("and then?")
+    s.raw({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "done"}]}})
+    result = run(main, "root", "--transcript", str(s.save(tmp_path / "t.jsonl")))
+    assert result.returncode != 0 and "Traceback" in result.stderr, (result.returncode, result.stdout)
+    assert not any(line.startswith("ROOT ") for line in result.stdout.splitlines()), result.stdout
 
 
 def test_several_names_a_detached_worktree_as_detached(repo, tmp_path):
