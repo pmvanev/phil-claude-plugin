@@ -46,6 +46,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py head  --file <root>/.
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py carry --file <root>/.session-handoff.md --expect-sha <h1|absent> --body - <<'SESSION_HANDOFF_BODY'
 <the regenerated body>
 SESSION_HANDOFF_BODY
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py retire --file <root>/.session-handoff.md --expect-sha <h1>   # a pop emptying a push-created file
 ```
 
 **`Bash(python3:*)` is wider than its intent, and the prose is the control.** A `Bash(...)` grant may not

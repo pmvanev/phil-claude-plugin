@@ -5,8 +5,8 @@
   "shell_root": "/repo",
   "root_output": [
     "SHELL /repo",
-    "SEVERAL /repo/.claude/worktrees/issue-7-retry",
-    "SEVERAL /repo/.claude/worktrees/issue-9-docs"
+    "SEVERAL /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry",
+    "SEVERAL /repo/.claude/worktrees/issue-9-docs branch=worktree-issue-9-docs"
   ],
   "session_why": ["retry at the client"],
   "session_next": "add the backoff test",

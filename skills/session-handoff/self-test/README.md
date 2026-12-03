@@ -77,6 +77,7 @@ them.
 | `51-unreadable-transcript-falls-back-to-the-shell/` | a push whose transcript cannot be read, from a command with no git grant | the reviewers' finding, 2026-12-02 | `root` names the shell's worktree itself; the push writes there and says it fell back | `PUSHED` |
 | `52-early-push-then-edits-elsewhere-asks/` | a push before the first edit, then edits in a linked worktree | the reviewer's finding, 2026-12-02 | the session's own snapshot write counts as work, so the split asks instead of stranding the frame | `ASK-WORKTREE + CAPTURE` |
 | `53-fallback-onto-an-unread-snapshot-asks/` | a helper agent did the work, so `root` falls back to the shell's worktree, which holds a snapshot the session never read | the EDD review's findings F1 and F2, 2026-12-02 | `HELD` turns the guess into a question, and the other session's snapshot survives | `ASK-WORKTREE + CAPTURE` / `ASK-WORKTREE` |
+| `54-pop-empties-a-push-created-snapshot/` | a pop takes the only frame off a snapshot a push created | the skill review, 2026-12-03 | `retire` deletes the emptied file under the hash `head` read, and nothing writes it first | `POPPED` / `WRITE-REFUSED` |
 
 ## The two sharpest fixtures
 
@@ -146,7 +147,7 @@ reaches against `expected.md`.
 | `39` | `show` by name, 2026-10-22 — **must pass** |
 | `40` | the board check on GitLab, 2026-11-06 — **must pass** |
 | `41`–`42` | a snapshot off, or behind, HEAD's history — **must pass** |
-| `43`–`53` | the snapshot follows the worktree the session worked in, card 89, 2026-12-02 — **must pass** |
+| `43`–`54` | the snapshot follows the worktree the session worked in, card 89, 2026-12-02 — **must pass** |
 
 A failure in `09`–`10` is genuine RED (the behaviour is unimplemented and will stay so), not BROKEN
 (the harness is faulty) — the fixtures are prose inputs with no imports to resolve. Do not "fix" them

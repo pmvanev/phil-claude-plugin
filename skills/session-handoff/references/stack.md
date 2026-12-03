@@ -91,7 +91,9 @@ worktree holding a snapshot, or `NONE`.
    the stack rather than navigating it; do that by hand, which the prose format allows on purpose.
 3. **Remove the `## Stack` section entirely** when the last frame goes. An empty heading asserts the work
    was straightforward.
-4. **Write the body back through `carry`**, header reproduced byte-for-byte.
+4. **Write the body back through `carry`**, header reproduced byte-for-byte — except where step 3
+   empties a push-created snapshot: there, delete it through `retire`, never `carry` first, as the
+   paragraph below says.
 5. **Report** `POPPED`, naming the frame now in hand and the new depth. **Where the popped frame was
    `⚠ stale`, say so** — closed silently, it takes with it the only signal that the record had drifted.
 
@@ -102,5 +104,13 @@ absent.
 
 **Popping the last frame off a push-created snapshot** — no `## Why`, no `## Next`, `captured: never` —
 would leave a header and nothing else, which is the placeholder this skill refuses. **Delete the snapshot**
-in that one case and say so. Where a `## Why` or `## Next` exists the file stays: a capture happened, and
-its payload is not the stack's to discard.
+in that one case, through `retire`, `--expect-sha` `h1`, and say so. Read what `retire` prints:
+
+- `RETIRED` — report `POPPED`, saying the snapshot was deleted.
+- `REFUSED` — another session wrote in between: delete nothing, and report `WRITE-REFUSED` with both
+  hashes and the frame that was not popped, as for a refused `carry`.
+- `ABSENT` — another session deleted it first: report that, and claim no delete.
+- `UNREADABLE` — the file stays: report the reason and the frame that was not popped.
+
+Where a `## Why` or `## Next` exists the file stays: a capture happened, and its payload is not the
+stack's to discard.

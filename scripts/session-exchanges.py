@@ -250,6 +250,19 @@ def worktrees(cwd, prunable: bool = False) -> list[dict]:
     return found
 
 
+def branch_of(entry: dict) -> str:
+    """A worktree's branch as `git worktree list --porcelain` names it, or `detached`. Git accepts
+    backticks, `<>` and `=` in a branch name, and the line this lands in reaches the session's context,
+    so a name of anything but plain characters prints as `unprintable`."""
+    name = entry.get("branch", "").removeprefix("refs/heads/")
+    if not name:
+        return "detached"
+    return name if PLAIN_BRANCH.match(name) else "unprintable"
+
+
+PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
 def _owner(path: str, roots: list[Path]) -> Path | None:
     """The deepest worktree holding `path`: linked worktrees nest inside the main checkout."""
     real = Path(os.path.realpath(path))
@@ -629,9 +642,11 @@ def _body_write(args, keep_region: bool, verb: str) -> int:
 def cmd_retire(args) -> int:
     """Delete a finished checkout's snapshot, only if it still hashes to what the developer was shown.
 
-    `/phil:done` runs this; it is the only delete that command holds, so it refuses any file not named
-    `.session-handoff.md` rather than serve as a general `rm`. The check and the unlink are two steps, as
-    in `swap`; a writer landing between them loses its write, which a finished checkout should not have.
+    `/phil:done` runs this, and so does a `/phil:stack pop` that empties a push-created snapshot; it is
+    the only delete either holds, so it refuses any file not named `.session-handoff.md` rather than
+    serve as a general `rm`. The check and the unlink are two steps, as in `swap`; a writer landing
+    between them loses its write. A finished checkout should have none, and a pop accepts the same
+    window `carry` does.
     """
     path = Path(args.file)
     if path.name != ".session-handoff.md":
@@ -660,7 +675,9 @@ def cmd_root(args) -> int:
     - `ROOT <shell> shell` — it did none of those that `root` can see;
     - `ROOT <shell> unreadable <reason>` — its transcript could not be read, so the shell's worktree is
       a fallback, not a finding;
-    - one `SEVERAL <path>` per worktree — the caller asks which, and never guesses.
+    - one `SEVERAL <path> branch=<name>` per worktree — the caller asks which, and never guesses. The
+      branch is there because `/phil:stack` holds no git grant, and the ask describes each worktree
+      by it; `detached` where none is checked out.
 
     After either fallback, `HELD <shell>` when the shell's worktree holds a snapshot this session is not
     known to have read — after `unreadable`, any snapshot there: the fallback is a guess, that snapshot
@@ -693,8 +710,9 @@ def cmd_root(args) -> int:
     elif len(found) == 1:
         print(f"ROOT {found[0]}")
     else:
+        branches = {w["path"]: branch_of(w) for w in listed}
         for where in found:
-            print(f"SEVERAL {where}")
+            print(f"SEVERAL {where} branch={branches[where]}")
     return 0
 
 
@@ -719,7 +737,7 @@ def cmd_scan(args) -> int:
         path = entry["path"] / SNAPSHOT_NAME
         if entry["path"] in skip or not path.is_file():
             continue
-        branch = entry.get("branch", "").removeprefix("refs/heads/") or "detached"
+        branch = branch_of(entry)
         try:
             fields = _header(path)
         except OSError as e:

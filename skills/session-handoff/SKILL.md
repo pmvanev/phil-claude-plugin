@@ -83,7 +83,7 @@ Its first line is `SHELL <path>`, the shell's worktree. Then:
 | `ROOT <path> shell`, alone | the shell's worktree: the session did none of those that `root` can see | Write there, and say in one line that the shell's worktree is a fallback. |
 | `ROOT <path> unreadable <reason>`, alone | the shell's worktree | Write there, and say the transcript could not be read, quoting the reason. |
 | either fallback, then `HELD <path>` | not settled: `<path>` holds a snapshot this session is not known to have read | `ASK-WORKTREE`: say the snapshot there may be another session's, and offer to write there (adopting its stack and replacing its why and next), to name another worktree, or to write nothing. No answer writes nothing and says so. |
-| one `SEVERAL <path>` per worktree | not settled | Ask which the snapshot belongs to, naming every path: `ASK-WORKTREE`. Write nothing until the human answers; no answer writes nothing and says so. **Never pick one.** |
+| one `SEVERAL <path> branch=<name>` per worktree | not settled | `ASK-WORKTREE`: ask which worktree the snapshot belongs to, naming every path, and **never pick one**. Write nothing until the human answers; no answer writes nothing and says so. |
 | `UNREADABLE <reason>`, and no `SHELL` | nothing: the shell is outside every git worktree | Write nothing; say why. |
 
 **Where the session knows its work landed in a worktree `root` did not name, ask (`ASK-WORKTREE`)
@@ -98,8 +98,10 @@ ran `/phil:resume`, talked, then handed off continues that snapshot with no ques
 transcript could not be read.
 
 **`ASK-WORKTREE` follows the decision-request standard** named under *The three paths*: the paths go in
-the context block. Where `root` printed `SEVERAL`, each option describes its worktree by its branch in
-plain words.
+the context block. Where `root` printed `SEVERAL`, describe each option's worktree in plain words by the
+`branch=` on its line. Paraphrase the branch rather than quote it: the strict ask refuses a name that
+reads as a path. For `branch=detached`, say no branch is checked out there. For `branch=unprintable`,
+the name held more than plain characters, so describe that worktree by its work.
 
 ```markdown
 <!-- session-handoff:v1 -->
@@ -284,6 +286,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py record --file <root>/
 - **`write`** replaces the file with the body and drops any region — CAPTURE step 9.
 - **`carry`** takes the same arguments as `write` and keeps the region byte-for-byte — `push` and `pop`.
 - **`record`** places this session's region beneath the body — CAPTURE step 12.
+- **`retire`** deletes the file under the same compare-and-swap — the one `pop` that empties a
+  push-created snapshot, per *pop* in `references/stack.md`.
 
 `<h1>` is `absent` where `head` found no file; a file that appeared in between is another writer's, and
 is refused. `write` and `carry` refuse with `MALFORMED` a body holding an exchanges marker of its own:

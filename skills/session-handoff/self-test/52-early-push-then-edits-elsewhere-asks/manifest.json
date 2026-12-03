@@ -5,8 +5,8 @@
   "shell_root": "/repo",
   "root_output": [
     "SHELL /repo",
-    "SEVERAL /repo",
-    "SEVERAL /repo/.claude/worktrees/issue-7-retry"
+    "SEVERAL /repo branch=main",
+    "SEVERAL /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry"
   ],
   "existing_snapshots": {
     "/repo": "captured: never, with one frame `Flaky upload test`, crossed 0"

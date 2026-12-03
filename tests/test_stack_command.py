@@ -66,6 +66,13 @@ def test_the_stack_command_calls_the_scripts_worktree_subcommands():
     assert {"root", "stamp", "scan", "head", "carry"} <= _calls(COMMAND)
 
 
+def test_pops_one_delete_goes_through_retire_under_the_hash_it_read():
+    """Plugin validation, 2026-12-02: popping the last frame off a push-created snapshot deletes the file,
+    and the command named no call that could, leaving free-form Python through `Bash(python3:*)`."""
+    assert "retire" in _calls(COMMAND)
+    assert "through `retire`, `--expect-sha` `h1`" in _prose(STACK_PATH)
+
+
 def test_show_looks_elsewhere_before_it_may_render_unknown():
     """Expectation 9: `SHA absent`, or several worktrees, send `show` to `scan` before `unknown`."""
     assert ("skip `head` and go to *Found elsewhere*; `SHA absent` goes there too, before it may render `unknown`"

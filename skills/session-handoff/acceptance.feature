@@ -403,3 +403,10 @@ Feature: Carry work across the session boundary without a re-briefing
     When it is put down
     Then it asks before writing, saying that resume point may be another session's
     And with no answer it writes nothing anywhere
+
+  @happy @fixture(54-pop-empties-a-push-created-snapshot) @contract-shape:pure-function
+  Scenario: Popping the last diversion off a stack-only resume point deletes it, unless another session wrote
+    Given a resume point that holds only one diversion, pushed before anything was recorded
+    When that diversion is popped
+    Then it deletes the resume point only if nothing changed it since it was read
+    And where another session wrote in between, it deletes nothing and reports the diversion back
