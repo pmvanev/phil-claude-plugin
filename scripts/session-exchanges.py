@@ -696,31 +696,31 @@ def cmd_root(args) -> int:
         raise Unreadable(f"{os.getcwd()} is not inside a git worktree")
     shell = os.path.realpath(shell)
     print(f"SHELL {shell}")
+    for line in _root_lines(shell, args.transcript):
+        print(line)
+    return 0
+
+
+def _root_lines(shell: str, transcript: str | None) -> list[str]:
+    """`root`'s lines after `SHELL`."""
     held = Path(shell) / SNAPSHOT_NAME
-    path = args.transcript or "this session's transcript"
+    path = transcript or "this session's transcript"
     try:
         listed = worktrees(os.getcwd(), prunable=True)
-        path = find_transcript(args.transcript)
+        path = find_transcript(transcript)
         changed, read = session_paths(read_records(path))
     except (OSError, Unreadable) as e:
         reason = f"{path}: {e.strerror}" if isinstance(e, OSError) else str(e)
-        print(f"ROOT {shell} unreadable {reason}")
-        if held.is_file():
-            print(f"HELD {shell}")
-        return 0
+        return [f"ROOT {shell} unreadable {reason}"] + ([f"HELD {shell}"] if held.is_file() else [])
     found = touched(changed, [w["path"] for w in listed],
                     frozenset(w["path"] for w in listed if "prunable" in w))
     if not found:
-        print(f"ROOT {shell} shell")
-        if held.is_file() and Path(os.path.realpath(held)) not in read:
-            print(f"HELD {shell}")
-    elif len(found) == 1:
-        print(f"ROOT {found[0]}")
-    else:
-        branches = {w["path"]: branch_of(w) for w in listed}
-        for where in found:
-            print(f"SEVERAL {where} branch={branches[where]}")
-    return 0
+        unread = held.is_file() and Path(os.path.realpath(held)) not in read
+        return [f"ROOT {shell} shell"] + ([f"HELD {shell}"] if unread else [])
+    if len(found) == 1:
+        return [f"ROOT {found[0]}"]
+    branches = {w["path"]: branch_of(w) for w in listed}
+    return [f"SEVERAL {where} branch={branches[where]}" for where in found]
 
 
 def cmd_stamp(args) -> int:
