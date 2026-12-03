@@ -275,21 +275,26 @@ def _owner(path: str, roots: list[Path]) -> Path | None:
     return max(held, key=lambda r: len(r.parts)) if held else None
 
 
+def _refused(branch: list[dict]) -> set[str]:
+    """The ids of the tool calls on `branch` that never ran. A shell command that ran and exited
+    non-zero reports `Exit code N`, and may have written before it failed."""
+    return {b.get("tool_use_id") for r in branch if r.get("type") == "user"
+            for b in ((r.get("message") or {}).get("content") or [])
+            if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")
+            and not _text(b.get("content")).startswith("Exit code")}
+
+
 def _calls(records: list[dict]):
     """Every tool call on the live main chain that ran, with its cwd.
 
-    A subagent's call is its own, a rewound branch never ran, and a refused call changed nothing. A shell
-    command that ran and exited non-zero reports `Exit code N`, and may have written before it failed."""
+    A subagent's call is its own, a rewound branch never ran, and a refused call changed nothing."""
     branch = [r for r in live_branch(records) if not r.get("isSidechain")]
-    failed = {b.get("tool_use_id") for r in branch if r.get("type") == "user"
-              for b in ((r.get("message") or {}).get("content") or [])
-              if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")
-              and not _text(b.get("content")).startswith("Exit code")}
+    refused = _refused(branch)
     for record in branch:
         if record.get("type") != "assistant":
             continue
         for block in (record.get("message") or {}).get("content") or []:
-            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in failed:
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in refused:
                 tool_input = block.get("input")
                 yield block.get("name"), tool_input if isinstance(tool_input, dict) else {}, record.get("cwd") or ""
 
