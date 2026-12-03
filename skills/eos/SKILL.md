@@ -180,7 +180,7 @@ Flag every series of three or more items that lacks a comma before its final *an
 
 The rule holds even where the document drops the comma every time: a comma style is no part of the voice that Safety preserves. Leave alone a pair (*A and B*), a series whose items semicolons separate, code, and a span quoted as an example of bad prose.
 
-Count an item joined inside by *and* or *or*, such as *sales and marketing*, as one item; where the items' boundaries are unclear, flag the series for the author rather than guess. Flag a series in a heading, but leave its edit to the author: Safety keeps headings. A series with clear items is no uncertain case: add the comma.
+Count an item joined inside by *and* or *or*, such as *sales and marketing*, as one item. Where the items are clear, the edit is certain: add the comma. Where their boundaries are unclear, flag the series for the author rather than guess. Flag a series in a heading, but leave its edit to the author: Safety keeps headings.
 
 ---
 
@@ -188,6 +188,6 @@ Count an item joined inside by *and* or *or*, such as *sales and marketing*, as 
 
 - **Preserve meaning.** Every edit must say the same thing, tighter. If tightening changes the meaning, leave the original.
 - **Preserve formatting.** Do not change markdown structure, headings, lists, links, or code blocks.
-- **Preserve tone.** Match the document's voice. Technical docs stay technical. Casual docs stay casual. No house style, voice, or tone excuses a missing Oxford comma (rule 11).
+- **Preserve tone.** Match the document's voice. Technical docs stay technical. Casual docs stay casual. Add a missing Oxford comma whatever the house style, voice, or tone (rule 11).
 - **Preserve terminology.** Do not replace domain-specific terms with simpler synonyms. "Deployment" stays "deployment" even if "release" is shorter.
 - When uncertain whether an edit improves clarity, leave the original. False edits cost more than false keeps.

@@ -62,7 +62,7 @@ def test_eos_flags_every_series_missing_the_comma_and_adds_it():
 def test_eos_holds_the_oxford_comma_against_a_document_that_drops_it_every_time():
     rule = _section(EOS, "### 11. Oxford Comma")
     assert "The rule holds even where the document drops the comma every time" in rule
-    assert "No house style, voice, or tone excuses a missing Oxford comma (rule 11)." in _section(EOS, "## Safety")
+    assert "Add a missing Oxford comma whatever the house style, voice, or tone (rule 11)." in _section(EOS, "## Safety")
 
 
 def test_eos_leaves_pairs_semicolon_series_code_and_quoted_examples_alone():
@@ -100,7 +100,7 @@ def test_red_team_step_6_adds_the_comma_on_approval():
 
 
 def test_red_team_house_style_never_covers_a_missing_oxford_comma():
-    assert "House style never covers a missing Oxford comma" in _section(RED_TEAM, "## Safety")
+    assert "The clarity pass flags every missing Oxford comma, whatever the house style" in _section(RED_TEAM, "## Safety")
 
 
 def test_red_team_flags_no_pair_semicolon_series_or_code():
@@ -116,8 +116,8 @@ def _humanize_intro():
 
 
 def test_humanize_no_pass_removes_the_oxford_comma_and_a_series_a_pass_builds_takes_one():
-    assert "**The Oxford comma holds.** No pass removes the comma before the final *and* or *or* of a " \
-           "series of three or more items, and a series any pass builds takes one, whatever comma style the " \
+    assert "**The Oxford comma holds.** Every pass keeps the comma before the final *and* or *or* of a " \
+           "series of three or more items, and puts one in every series it builds, whatever comma style the " \
            "profile's samples keep." in _humanize_intro()
 
 
@@ -134,12 +134,13 @@ def test_humanize_voice_pass_join_or_reorder_that_builds_a_series_adds_the_comma
 
 def test_humanize_profile_build_reads_a_dropped_oxford_comma_as_no_part_of_the_voice():
     tally = _section(BUILD, "## B3. Tally the slips")
-    assert "A dropped Oxford comma is neither a slip nor part of the voice" in tally
+    assert "Leave a dropped Oxford comma out of the tally, even in samples that drop it every time: " \
+           "it is neither a slip nor part of the voice." in tally
 
 
 def test_the_slip_vocabulary_excludes_a_missing_oxford_comma_even_as_punctuation():
     vocabulary = _section(HUMANIZE, "## Slip Vocabulary")
     assert "| substitution | punctuation or case | a mark or capital the document's own style would not " \
            "have, never a dropped Oxford comma |" in vocabulary
-    assert "A missing Oxford comma is no slip of any kind, `punctuation or case` included: Step 6 never " \
-           "drops one, and the profile build never tallies one." in vocabulary
+    assert "A missing Oxford comma is no slip of any kind, `punctuation or case` included: Step 6 keeps " \
+           "every Oxford comma, and the profile build leaves a missing one out of its tally." in vocabulary

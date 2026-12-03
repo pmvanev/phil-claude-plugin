@@ -25,10 +25,10 @@ Four rules hold in every pass:
 - **Reword; add nothing.** No pass adds a claim, a fact, a figure of speech, a hook, an analogy or a
   joke the draft did not hold.
 - **Protected spans stay byte-for-byte** (Step 2).
-- **The Oxford comma holds.** No pass removes the comma before the final *and* or *or* of a series of
-  three or more items, and a series any pass builds takes one, whatever comma style the profile's
-  samples keep. `rules/writing.md` makes it a house rule, so it is no part of the voice. A series the
-  draft already holds keeps its commas as they are; `phil:eos` adds a missing one.
+- **The Oxford comma holds.** Every pass keeps the comma before the final *and* or *or* of a series
+  of three or more items, and puts one in every series it builds, whatever comma style the profile's
+  samples keep. `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` makes it a house rule, so it is no part of the
+  voice. A series the draft already holds keeps its commas as they are; `phil:eos` adds a missing one.
 
 The script `${CLAUDE_PLUGIN_ROOT}/skills/humanize-technical-prose/scripts/measure_voice.py` does every
 measurement, and owns where profiles live. Ask it with `--list`, which prints each profile's path, and
@@ -337,5 +337,5 @@ classed by its cause. Revision residue is a word left behind when a sentence was
 is a word that went missing, and a substitution is the wrong word, form or mark in the right place.
 Count separately, as `on_name_or_term`, how many slips sit on a name or a technical term.
 
-A missing Oxford comma is no slip of any kind, `punctuation or case` included: Step 6 never drops one,
-and the profile build never tallies one.
+A missing Oxford comma is no slip of any kind, `punctuation or case` included: Step 6 keeps every Oxford
+comma, and the profile build leaves a missing one out of its tally.
