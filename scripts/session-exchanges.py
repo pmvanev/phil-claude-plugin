@@ -309,9 +309,11 @@ def session_paths(records: list[dict]) -> tuple[list[str], set[Path]]:
     return [p for p in changed if p], read
 
 
-def touched(changed: list[str], roots: list[Path], gone: frozenset = frozenset()) -> list[Path]:
-    """The worktrees holding `changed`, in order of first touch. A path whose deepest worktree is in
-    `gone` — prunable, its folder deleted — marks nothing."""
+def touched(changed: list[str], listed: list[dict]) -> list[Path]:
+    """The worktrees of `listed` holding `changed`, in order of first touch. A path whose deepest
+    worktree is prunable, its folder deleted, marks nothing."""
+    roots = [w["path"] for w in listed]
+    gone = frozenset(w["path"] for w in listed if "prunable" in w)
     found: list[Path] = []
     for path in changed:
         owner = _owner(path, roots)
@@ -538,8 +540,7 @@ def _root_lines(shell: str, transcript: str | None) -> list[str]:
     except (OSError, Unreadable) as e:
         reason = f"{path}: {e.strerror}" if isinstance(e, OSError) else str(e)
         return [f"ROOT {shell} unreadable {reason}"] + ([f"HELD {shell}"] if held.is_file() else [])
-    found = touched(changed, [w["path"] for w in listed],
-                    frozenset(w["path"] for w in listed if "prunable" in w))
+    found = touched(changed, listed)
     if not found:
         unread = held.is_file() and Path(os.path.realpath(held)) not in read
         return [f"ROOT {shell} shell"] + ([f"HELD {shell}"] if unread else [])
