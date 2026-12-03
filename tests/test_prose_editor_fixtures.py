@@ -69,31 +69,48 @@ def _spans(kind=None):
             if kind in (None, k)]
 
 
-def test_fixtures_exist_for_both_skills():
-    for skill in SKILLS:
-        assert any(f.parent.parent.parent.name == skill for f in FIXTURES), f"{skill} has no fixture"
+REQUIRED_KEYS = ("fixture_id", "situation", "inputs", "arguments", "spans", "expected_guard", "must_not",
+                 "why_this_fixture_exists")
+REWRITE_KEYS = ("candidates", "suggestions", "expected_output", "rewrite")
+
+
+def _per_fixture(values):
+    """Every (fixture, value) pair, as pytest params whose id names both."""
+    return [pytest.param(m, v, id=f"{_id(m)}:{v}") for m in FIXTURES for v in values]
+
+
+def _inputs():
+    """Every (fixture, input) pair the manifests name, as pytest params whose id names both."""
+    return [pytest.param(m, name, id=f"{_id(m)}:{name}") for m in FIXTURES for name in _m(m).get("inputs", [])]
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_each_skill_has_fixtures(skill):
+    assert list((ROOT / "skills" / skill / "self-test").glob("*/manifest.json")), f"{skill} has no fixture"
 
 
 def test_every_fixture_has_a_span_row():
     assert {_id(m) for m in FIXTURES} == {name for name, _ in SPAN_ROWS}
 
 
-@pytest.mark.parametrize("manifest", FIXTURES, ids=_id)
-def test_manifest_is_well_formed(manifest):
-    d = _m(manifest)
-    for key in ("fixture_id", "situation", "inputs", "arguments", "spans", "expected_guard", "must_not",
-                "why_this_fixture_exists"):
-        assert d.get(key), f"{_id(manifest)} lacks {key}"
-    assert (manifest.parent / "expected.md").exists()
-    for name in d["inputs"]:
-        assert (manifest.parent / name).exists(), f"{_id(manifest)} names a missing input {name}"
+@pytest.mark.parametrize("manifest,key", _per_fixture(REQUIRED_KEYS))
+def test_a_manifest_holds_every_required_key(manifest, key):
+    assert _m(manifest).get(key), f"{_id(manifest)} lacks {key}"
 
 
 @pytest.mark.parametrize("manifest", FIXTURES, ids=_id)
-def test_a_fixture_supplies_inputs_never_the_rewrite(manifest):
-    d = _m(manifest)
-    for key in ("candidates", "suggestions", "expected_output", "rewrite"):
-        assert key not in d
+def test_a_fixture_has_an_expected_file(manifest):
+    assert (manifest.parent / "expected.md").exists(), f"{_id(manifest)} has no expected.md"
+
+
+@pytest.mark.parametrize("manifest,name", _inputs())
+def test_every_input_a_fixture_names_is_present(manifest, name):
+    assert (manifest.parent / name).exists(), f"{_id(manifest)} names a missing input {name}"
+
+
+@pytest.mark.parametrize("manifest,key", _per_fixture(REWRITE_KEYS))
+def test_a_fixture_supplies_inputs_never_the_rewrite(manifest, key):
+    assert key not in _m(manifest), f"{_id(manifest)} hands the run its own rewrite under {key}"
 
 
 @pytest.mark.parametrize("name,required", SPAN_ROWS, ids=[name for name, _ in SPAN_ROWS])
