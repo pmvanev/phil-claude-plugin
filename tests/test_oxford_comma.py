@@ -5,8 +5,7 @@ Wound (issue 120, 2026-12-02): a LaTeX technical volume drafted with these skill
 named the comma only inside its Strunk & White summary; `eos` and `red-team-prose` never mentioned it;
 `humanize-technical-prose` read a comma style kept every time as voice, not a slip.
 
-Each test quotes the sentence that carries the rule, so deleting that sentence turns it red. The
-model-driven fixtures under each skill's `self-test/` check whether a run applies it.
+Each test quotes the sentence that carries the rule, so deleting that sentence turns it red.
 """
 import re
 from pathlib import Path

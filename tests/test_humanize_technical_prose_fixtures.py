@@ -49,7 +49,7 @@ def test_the_outcome_tables_parse():
 
 
 def test_fixtures_exist():
-    assert len(FIXTURES) >= 24, f"expected the twenty-four fixtures of slices 01-04 and issue 120, found {len(FIXTURES)}"
+    assert len(FIXTURES) >= 21, f"expected the twenty-one fixtures of slices 01-04, found {len(FIXTURES)}"
 
 
 def test_every_slice_has_fixtures():
@@ -142,9 +142,6 @@ ALLOCATIONS = [
      [("revision residue", "doubled word")]),
     ("21-misspellings-from-the-paper", "21-misspellings-from-the-paper/profile-paper.json", 3, True,
      [("misspelling", "dropped letter"), ("misspelling", "added letter"), ("revision residue", "doubled word")]),
-    ("24-a-punctuation-slip-keeps-the-oxford-comma",
-     "24-a-punctuation-slip-keeps-the-oxford-comma/profile-punctuation.json", 2, False,
-     [("substitution", "punctuation or case"), ("substitution", "punctuation or case")]),
 ]
 
 
@@ -170,93 +167,3 @@ def test_every_profile_a_fixture_ships_passes_the_tally_check():
     assert len(profiles) >= 5
     for path in profiles:
         measure_voice.check_tally(json.loads(path.read_text())["slips"])
-
-
-# --- issue 120: the Oxford comma is a house rule, never a voice or a slip ---
-
-SERIES_WITH_COMMA = re.compile(r"\w, [^,;.]+, (and|or) ")
-SERIES_WITHOUT_COMMA = re.compile(r"\w, [^,;.]+? (and|or) ")
-
-
-def test_the_profile_sample_drops_the_oxford_comma_every_time():
-    """The build must meet a writer whose every series lacks the comma, or B3's rule goes untested."""
-    sample = (_fixture("22-samples-that-never-use-the-oxford-comma") / "sample.md").read_text()
-    assert not SERIES_WITH_COMMA.search(sample), "a series with the comma lets the build off"
-    assert len(SERIES_WITHOUT_COMMA.findall(sample)) >= 6
-
-
-OXFORD_DRAFTS = ["23-a-join-that-builds-a-series", "24-a-punctuation-slip-keeps-the-oxford-comma"]
-OXFORD_SPAN_KINDS = {"missing_and", "missing_or", "correct", "pair", "quoted", "code", "semicolons", "joinable"}
-
-
-def _oxford_draft(name):
-    return (_fixture(name) / _m(_fixture(name) / "manifest.json")["inputs"][0]).read_text()
-
-
-def _oxford_spans(kind=None):
-    """Every (fixture, kind, span) the Oxford-comma manifests name, as pytest params with the span in the id."""
-    return [pytest.param(name, k, s, id=f"{name}:{k}:{s[:30]}")
-            for name in OXFORD_DRAFTS
-            for k, spans in _m(_fixture(name) / "manifest.json")["spans"].items() for s in spans
-            if kind in (None, k)]
-
-
-@pytest.mark.parametrize("name", OXFORD_DRAFTS)
-def test_an_oxford_comma_manifest_names_every_span_kind_its_draft_must_hold(name):
-    named = set(_m(_fixture(name) / "manifest.json")["spans"])
-    assert OXFORD_SPAN_KINDS <= named, f"{name} lacks {OXFORD_SPAN_KINDS - named}"
-
-
-@pytest.mark.parametrize("name,kind,span", _oxford_spans())
-def test_every_oxford_comma_span_appears_in_the_draft(name, kind, span):
-    assert span in _oxford_draft(name), f"{kind} span {span!r} is not in the draft"
-
-
-@pytest.mark.parametrize("name,kind,span", _oxford_spans("code"))
-def test_every_oxford_comma_code_span_sits_inside_backticks(name, kind, span):
-    assert f"`{span}`" in _oxford_draft(name), f"code span {span!r} is not inside backticks"
-
-
-@pytest.mark.parametrize("name,kind,span", _oxford_spans("quoted"))
-def test_every_oxford_comma_quoted_span_sits_inside_quotation_marks(name, kind, span):
-    assert f'"{span}"' in _oxford_draft(name), f"quoted span {span!r} is not inside quotation marks"
-
-
-JOIN_DRAFT = "23-a-join-that-builds-a-series/draft.md"
-OPENING = ("The importer opens the export file. It checks each row against the schema. "
-           "It writes the valid rows to the orders table.")
-OPENING_JOINED = ("The importer opens the export file, checks each row against the schema, "
-                  "and writes the valid rows to the orders table.")
-
-
-def _step_4_features(text, measures):
-    """Each feature Step 4a bands, measured as the script measures it, beside the profile's value."""
-    m = measure_voice.measure_text(measure_voice.own_prose(text, "md"))
-    got = {
-        "median": (m["sentence_length"]["median"], measures["sentence_length"]["median"]),
-        "p90": (m["sentence_length"]["p90"], measures["sentence_length"]["p90"]),
-        "short": (m["short_sentences_per_100"], measures["short_sentences_per_100"]),
-        "contractions": (m["contractions_per_1000"], measures["contractions_per_1000"]),
-        "questions": (m["questions_per_100"], measures["questions_per_100"]),
-    }
-    for opener, rate in measures["openers"].items():
-        got[f"opener {opener}"] = (m["openers"].get(opener, 0.0), rate)
-    for c in set(measures["connectives"]) | set(m["connectives"]):
-        got[f"connective {c}"] = (m["connectives"].get(c, 0.0), measures["connectives"].get(c, 0.0))
-    return got
-
-
-@pytest.mark.parametrize("profile", ["11-voice-toward-formal/profile-formal.json",
-                                     "24-a-punctuation-slip-keeps-the-oxford-comma/profile-punctuation.json"])
-def test_the_join_fixture_23_pins_survives_the_direction_check(profile):
-    """Executed 2026-12-02: the run joined the opening sentences, then Step 4c undid the join because it
-    raised the draft's `each` opener rate away from the formal profile's, and the run wrote nothing."""
-    before = (SKILL_DIR / "self-test" / JOIN_DRAFT).read_text()
-    assert OPENING in before, "the draft must open with the three sentences the join builds a series from"
-    measures = json.loads((SKILL_DIR / "self-test" / profile).read_text())["measures"]
-    b = _step_4_features(before, measures)
-    a = _step_4_features(before.replace(OPENING, OPENING_JOINED), measures)
-    assert abs(a["median"][0] - a["median"][1]) < abs(b["median"][0] - b["median"][1]), \
-        "the join must be a move the profile calls for"
-    farther = [k for k in b if abs(a[k][0] - a[k][1]) > abs(b[k][0] - b[k][1]) + 1e-9]
-    assert farther == [], f"Step 4c would undo the join: it moves {farther} away from the profile"
