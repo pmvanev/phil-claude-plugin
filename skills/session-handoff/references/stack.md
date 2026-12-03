@@ -31,8 +31,9 @@ one warning line above its trace.
    on screen, so it belongs in the context block rather than the counted ask.
 
 2. **Run `root`, settle `<root>`, then read `<root>`'s snapshot through `head`.** Several worktrees,
-   or `HELD`, ask (`ASK-WORKTREE`); write nothing before the answer. With no answer, echo the frame's
-   what and why, so the human can push it again. The `SHA` `head` prints is `h1`. `SHA absent` is the
+   or `HELD`, ask (`ASK-WORKTREE`); write nothing before the answer. Output the `root` table in `SKILL.md` names nowhere
+   writes nothing: say `root` failed, quoting its last line. With no answer, or after that failure, echo
+   the frame's what and why, so the human can push it again. The `SHA` `head` prints is `h1`. `SHA absent` is the
    create path below.
 3. **Append the frame** innermost-last, in the frame template *The snapshot* in `SKILL.md` gives,
    stamped with the **full** current UTC minute and `crossed 0`. **Every frame carries the full date**, deeper ones included,
@@ -84,7 +85,8 @@ worktree holding a snapshot, or `NONE`.
 ## pop — `/phil:stack pop`
 
 1. **Run `root`, settle `<root>`, then read `<root>`'s snapshot through `head`**; the `SHA` it prints is
-   `h1`. Several worktrees, or `HELD`, ask (`ASK-WORKTREE`) first. `SHA absent` goes to *Found
+   `h1`. Several worktrees, or `HELD`, ask (`ASK-WORKTREE`) first. Output the `root` table in `SKILL.md` names nowhere writes
+   nothing: say `root` failed, quoting its last line, and stop. `SHA absent` goes to *Found
    elsewhere*, writing nothing: `STACK-UNKNOWN` where `scan` finds none, `SNAPSHOT-ELSEWHERE` where it
    finds any.
 2. **Delete the innermost frame only** — the last line of `## Stack`. Popping anything else is editing

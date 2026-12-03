@@ -18,8 +18,8 @@ the invariants all apply here.
 5. **Resolve `<root>`, then carry the work stack forward, and increment it.** Run `root` and act on what
    it prints, per *Which worktree holds it* in `SKILL.md`: one `ROOT` line alone settles `<root>` with
    no question; `HELD` after it, or several `SEVERAL` lines, stop for `ASK-WORKTREE`, and nothing below
-   runs until the human answers. With no answer, or `UNREADABLE` and no `SHELL`, report `ASK-WORKTREE`
-   or the reason, say nothing was recorded, and stop. Every path from here on is `<root>/.session-handoff.md`. Then read the snapshot through `head`; the `SHA` it
+   runs until the human answers. With no answer, `UNREADABLE` and no `SHELL`, or output that table names
+   nowhere, report `ASK-WORKTREE`, the reason or `root`'s last line, say nothing was recorded, and stop. Every path from here on is `<root>/.session-handoff.md`. Then read the snapshot through `head`; the `SHA` it
    prints is `h1`. The frames already in `.session-handoff.md` are **authoritative**: reproduce each
    one's what, why and `open since` **byte-for-byte**, and add 1 to its
    `crossed`. Never re-derive `open since` from the account or the clock — that makes every frame

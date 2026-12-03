@@ -85,6 +85,7 @@ Its first line is `SHELL <path>`, the shell's worktree. Then:
 | either fallback, then `HELD <path>` | not settled: `<path>` holds a snapshot this session is not known to have read | `ASK-WORKTREE`: say the snapshot there may be another session's, and offer to write there (adopting its stack and replacing its why and next), to name another worktree, or to write nothing. No answer writes nothing and says so. |
 | one `SEVERAL <path> branch=<name>` per worktree | not settled | `ASK-WORKTREE`: ask which worktree the snapshot belongs to, naming every path, and **never pick one**. Write nothing until the human answers; no answer writes nothing and says so. |
 | `UNREADABLE <reason>`, and no `SHELL` | nothing: the shell is outside every git worktree | Write nothing; say why. |
+| anything else, a traceback included | nothing | Write nothing; say `root` failed, quoting the last line it printed. |
 
 **Where the session knows its work landed in a worktree `root` did not name, ask (`ASK-WORKTREE`)
 rather than take the fallback.** `root` counts four kinds of write: an edit tool's; a `git` verb that

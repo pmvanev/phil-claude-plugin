@@ -116,19 +116,13 @@ def read_records(path) -> list[dict]:
                 record = json.loads(line)
             except json.JSONDecodeError:
                 continue  # a torn last line, written while the session is still running
-            if _is_record(record):
+            # Valid JSON that is no object is no record. A record of the wrong shape is kept, so the chain
+            # stays whole: skipping one cut the chain and named the wrong worktree silently (R047). Claude
+            # Code writes no such record, and one raises a traceback, which the skill reads as write nothing
+            # (waived by the developer, 2026-12-03).
+            if isinstance(record, dict):
                 records.append(record)
     return records
-
-
-def _is_record(record) -> bool:
-    """A transcript record of the shape every reader here assumes. Valid JSON of another shape, such as
-    a string `message` or a list `uuid`, is skipped rather than allowed to raise a traceback."""
-    if not isinstance(record, dict):
-        return False
-    if any(not isinstance(record.get(key), (str, type(None))) for key in ("uuid", "parentUuid", "logicalParentUuid")):
-        return False
-    return isinstance(record.get("message"), (dict, type(None)))
 
 
 def live_branch(records: list[dict]) -> list[dict]:

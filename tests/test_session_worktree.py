@@ -104,12 +104,9 @@ class Session:
     def bash(self, command: str, **kw):
         self.call("Bash", {"command": command, "description": "d"}, **kw)
 
-    def raw(self, record: dict, chained: bool = True):
-        """A record of any shape: on the live chain, or appended as it stands."""
-        if chained:
-            self._add(record)
-        else:
-            self.records.append(record)
+    def raw(self, record: dict):
+        """A record of any shape, on the live chain."""
+        self._add(record)
 
     def move(self, cwd: Path):
         self.cwd = str(cwd)
@@ -505,21 +502,15 @@ def test_a_transcript_line_that_is_no_record_is_skipped(repo, tmp_path, line):
     assert root(main, path) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
-@pytest.mark.parametrize("record, chained", [
-    ({"type": "assistant", "message": "text"}, True),
-    ({"type": "user", "message": "text"}, True),
-    ({"type": "assistant", "message": {"content": [
-        {"type": "tool_use", "id": "t", "name": "Bash", "input": "text"}]}}, True),
-    ({"type": "assistant", "uuid": ["x"], "message": {"content": []}}, False),
-], ids=["assistant-message-text", "user-message-text", "tool-input-text", "uuid-a-list"])
-def test_a_record_of_the_wrong_shape_on_the_live_chain_is_skipped(repo, tmp_path, record, chained):
-    """Code review R043/R045, 2026-12-03: the rows above carried no `uuid`, so `live_branch` dropped them
-    before any shape mattered; on the live chain a string `message` raised `AttributeError`, and a list
-    `uuid` a `TypeError`, each a traceback after `SHELL`."""
+def test_a_tool_input_of_the_wrong_shape_on_the_live_chain_is_ignored(repo, tmp_path):
+    """Code review R045, 2026-12-03: on the live chain, where a shape matters. Other wrong shapes raise a
+    traceback, waived by the developer on 2026-12-03 (R043, R046): skipping their records cut the chain
+    and named the wrong worktree silently (R047)."""
     main, linked = repo
     s = Session(main)
     s.edit(linked["issue-1-one"] / "a.txt")
-    s.raw(record, chained)
+    s.raw({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t", "name": "Bash", "input": "text"}]}})
     assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
