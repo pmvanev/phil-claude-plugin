@@ -1,6 +1,7 @@
 # Evolution — the snapshot follows the session's worktree
 
-Built 2026-12-02 to 2026-12-03, 1.40.0 → 1.41.0, through `/phil:edd` with `phil:work` as the engine.
+Built 2026-12-02 to 2026-12-03 through `/phil:edd`, with `phil:work` as the engine. Verified as 1.41.0
+and released as 1.42.0, because `main` released 1.41.0 first.
 Board: [issue 89](https://github.com/pmvanev/phil-claude-plugin/issues/89). Trail:
 [`docs/edd/handoff-follows-the-session-worktree/`](../edd/handoff-follows-the-session-worktree/).
 

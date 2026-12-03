@@ -7,7 +7,7 @@ states each numbered expectation; the short forms below only name them.
 
 Independent `phil:edd-evidence-producer` agents ran each scenario in a throwaway repository. None of
 them built the change. Most ran `/phil:handoff`, `/phil:stack` or `/phil:resume` in a headless Claude
-session that loaded this branch's working tree as the plugin, version 1.41.0. The build session's
+session that loaded this branch's working tree as the plugin, version 1.41.0 (released as 1.42.0). The build session's
 worktree guard refused those runs, and the developer allowed them at 03:15Z:
 `Allow it for this run`.
 
