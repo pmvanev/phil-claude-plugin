@@ -375,6 +375,16 @@ def _file_option(args: list[str]) -> str | None:
     return None
 
 
+def _sed_targets(args: list[str]) -> list[str]:
+    """The files a `sed -i` edits."""
+    files = _positionals(args, valued=("-e", "--expression", "-f", "--file"))
+    # A script given by option, `-e s`, `-es`, `--expression=s` or `-f`, leaves every positional a file.
+    scripted = any(a in ("-e", "--expression", "-f", "--file")
+                   or a.startswith(("--expression=", "--file=")) or SED_SCRIPT_FLAG.match(a)
+                   for a in args)
+    return files if scripted else files[1:]
+
+
 def _segments(command: str) -> list[str]:
     """`command` split at `;`, `&&`, `||`, `|` and newlines outside quotes: a separator inside a commit
     message or a `--body` string is text."""
@@ -427,12 +437,7 @@ def _shell_effects(command: str, cwd: str) -> tuple[list[str], list[str]]:
         elif name == "git":
             changed += _git_changes(args, here)
         elif name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args):
-            files = _positionals(args, valued=("-e", "--expression", "-f", "--file"))
-            # A script given by option, `-e s`, `-es`, `--expression=s` or `-f`, leaves every positional a file.
-            scripted = any(a in ("-e", "--expression", "-f", "--file")
-                           or a.startswith(("--expression=", "--file=")) or SED_SCRIPT_FLAG.match(a)
-                           for a in args)
-            changed += [at(f) for f in (files if scripted else files[1:])]
+            changed += [at(f) for f in _sed_targets(args)]
         elif name in WRITERS:
             files = _positionals(args)
             changed += [at(f) for f in (files if WRITERS[name] == "all" else files[-1:])]
