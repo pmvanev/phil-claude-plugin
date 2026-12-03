@@ -47,8 +47,8 @@ def commit_file(where: Path, name: str, message: str) -> None:
     git(where, "commit", "-q", "-m", message)
 
 
-def run(cwd: Path, *args: str):
-    return subprocess.run(["python3", str(SCRIPT), *args], cwd=cwd, capture_output=True, text=True)
+def run(cwd: Path, *args: str, env: dict | None = None):
+    return subprocess.run(["python3", str(SCRIPT), *args], cwd=cwd, capture_output=True, text=True, env=env)
 
 
 @pytest.fixture
@@ -112,9 +112,11 @@ class Session:
         return path
 
 
-def root(cwd: Path, transcript: Path):
-    """`root`'s answer, after checking its first line names the shell's worktree."""
-    result = run(cwd, "root", "--transcript", str(transcript))
+def root(cwd: Path, transcript: Path, env: dict | None = None):
+    """`root`'s answer, after checking it printed no traceback and its first line names the shell's
+    worktree."""
+    result = run(cwd, "root", "--transcript", str(transcript), env=env)
+    assert result.stderr == "", result.stderr
     lines = result.stdout.splitlines()
     shell = git(cwd, "rev-parse", "--show-toplevel")
     assert lines[:1] == [f"SHELL {Path(shell).resolve()}"], lines
@@ -366,17 +368,21 @@ def test_a_fallback_onto_a_snapshot_the_session_never_read_is_held(repo, tmp_pat
     assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {main} shell", f"HELD {main}"])
 
 
-@pytest.mark.parametrize("how", ["read", "cat"])
-def test_a_fallback_onto_the_snapshot_the_session_read_is_not_held(repo, tmp_path, how):
+def test_a_fallback_onto_the_snapshot_the_session_read_is_not_held(repo, tmp_path):
     """Expectation 14 keeps today's answer for the commonest read-only session: `/phil:resume` read the
     snapshot, the session discussed, and the handoff continues that same snapshot."""
     main, _ = repo
     snapshot(main, short(main))
     s = Session(main)
-    if how == "read":
-        s.call("Read", {"file_path": str(main / SNAPSHOT)})
-    else:
-        s.bash(f"cat {SNAPSHOT}")
+    s.call("Read", {"file_path": str(main / SNAPSHOT)})
+    assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {main} shell"])
+
+
+def test_a_fallback_onto_a_snapshot_the_session_printed_is_not_held(repo, tmp_path):
+    main, _ = repo
+    snapshot(main, short(main))
+    s = Session(main)
+    s.bash(f"cat {SNAPSHOT}")
     assert root(main, s.save(tmp_path / "t.jsonl")) == (0, [f"ROOT {main} shell"])
 
 
@@ -476,9 +482,7 @@ def test_a_transcript_torn_mid_character_still_reads(repo, tmp_path):
     path = s.save(tmp_path / "t.jsonl")
     with open(path, "ab") as f:
         f.write(b'{"x":"\xc3')
-    result = run(main, "root", "--transcript", str(path))
-    assert (result.returncode, result.stderr) == (0, "")
-    assert result.stdout.splitlines()[1:] == [f"ROOT {linked['issue-1-one']}"]
+    assert root(main, path) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
 @pytest.mark.parametrize("line", ["[]\n", '"text"\n', '{"type": "assistant", "message": "text"}\n',
@@ -493,9 +497,7 @@ def test_a_transcript_line_of_the_wrong_shape_is_skipped(repo, tmp_path, line):
     path = s.save(tmp_path / "t.jsonl")
     with open(path, "a") as f:
         f.write(line)
-    result = run(main, "root", "--transcript", str(path))
-    assert (result.returncode, result.stderr) == (0, "")
-    assert result.stdout.splitlines()[1:] == [f"ROOT {linked['issue-1-one']}"]
+    assert root(main, path) == (0, [f"ROOT {linked['issue-1-one']}"])
 
 
 def test_several_names_a_detached_worktree_as_detached(repo, tmp_path):
@@ -522,18 +524,18 @@ def test_a_branch_name_carrying_text_prints_as_unprintable(repo, tmp_path):
     assert out == [f"SEVERAL {main} branch=main", f"SEVERAL {linked['issue-1-one']} branch=unprintable"]
 
 
-def test_a_worktree_list_that_fails_after_shell_still_names_a_root(repo, tmp_path, monkeypatch, capsys):
-    """Finding F7: `SHELL` then `UNREADABLE` reached no branch any caller defines."""
+def test_a_worktree_list_that_fails_after_shell_still_names_a_root(repo, tmp_path):
+    """Finding F7: `SHELL` then `UNREADABLE` reached no branch any caller defines. A `git` on PATH
+    that fails `worktree list` and passes every other call through stands in for the failure."""
     main, _ = repo
-    monkeypatch.chdir(main)
-
-    def fail(*_a, **_k):
-        raise se.Unreadable("git worktree list failed")
-
-    monkeypatch.setattr(se, "worktrees", fail)
-    assert se.main(["root", "--transcript", str(tmp_path / "t.jsonl")]) == 0
-    out = capsys.readouterr().out.splitlines()
-    assert out[0] == f"SHELL {main}" and out[1].startswith(f"ROOT {main} unreadable ")
+    real = shutil.which("git")
+    shim = tmp_path / "bin" / "git"
+    shim.parent.mkdir()
+    shim.write_text(f'#!/bin/sh\n[ "$1" = worktree ] && [ "$2" = list ] && exit 128\nexec "{real}" "$@"\n')
+    shim.chmod(0o755)
+    env = {**os.environ, "PATH": f"{shim.parent}{os.pathsep}{os.environ['PATH']}"}
+    code, out = root(main, Session(main).save(tmp_path / "t.jsonl"), env=env)
+    assert code == 0 and len(out) == 1 and out[0].startswith(f"ROOT {main} unreadable ")
 
 
 # ---------------------------------------------------------------- stamp: the fingerprint of <root>, not the shell
