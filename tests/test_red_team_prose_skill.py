@@ -15,10 +15,12 @@ Found 2026-10-13, all predating that day's hardening:
   is suppressed.
 - A file-and-range argument (`docs/setup.md:12-30`) had no split rule, unlike both sibling skills.
 """
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SKILL = REPO / "skills" / "red-team-prose" / "SKILL.md"
+EOS = REPO / "skills" / "eos" / "SKILL.md"
 
 
 def _flat():
@@ -57,3 +59,16 @@ def test_the_tells_line_says_why_a_modifier_moved_the_verdict():
 
 def test_a_file_and_range_argument_is_split():
     assert "If the argument contains both a file and a line range" in _flat()
+
+
+NUMBER_WORDS = {9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen"}
+
+
+def test_the_clarity_pass_counts_eos_rules_as_eos_numbers_them():
+    """Issue 120 gave `eos` an eleventh rule; a stale count here tells the clarity pass to stop at ten."""
+    rules = EOS.read_text().split("## Editing Rules", 1)[1].split("\n## ", 1)[0]
+    numbers = [int(n) for n in re.findall(r"^### (\d+)\. ", rules, flags=re.M)]
+    assert numbers == list(range(1, len(numbers) + 1)), f"eos numbers its rules {numbers}"
+    body = _flat()
+    assert f"apply its {NUMBER_WORDS[len(numbers)]} editing rules" in body
+    assert f"of eos's {len(numbers)} rules" in body
