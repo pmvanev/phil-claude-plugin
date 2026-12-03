@@ -255,6 +255,9 @@ def worktrees(cwd, prunable: bool = False) -> list[dict]:
     return found
 
 
+PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
 def branch_of(entry: dict) -> str:
     """A worktree's branch as `git worktree list --porcelain` names it, or `detached`. Git accepts
     backticks, `<>` and `=` in a branch name, and the line this lands in reaches the session's context,
@@ -263,9 +266,6 @@ def branch_of(entry: dict) -> str:
     if not name:
         return "detached"
     return name if PLAIN_BRANCH.match(name) else "unprintable"
-
-
-PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
 
 
 def _owner(path: str, roots: list[Path]) -> Path | None:
