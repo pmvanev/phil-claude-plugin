@@ -6,13 +6,16 @@ the invariants all apply here.
 
 **Compute the verdict before presenting anything.** This ordering is the whole safety property.
 
-1. **No `.session-handoff.md`?** Take the `RECONSTRUCT` path below.
+1. **No `.session-handoff.md` at this worktree's root?** Go to section 8: look in every other worktree
+   first, then take the `RECONSTRUCT` path. The root here is
+   `git rev-parse --show-toplevel`: a fresh session has done no work to resolve a root from.
 2. **Read the fingerprint** from the delimited header.
 3. **Compare against the tree now** — current short HEAD, and current dirty state.
 4. **Branch on the comparison**, and state the verdict *first*:
 
 The emitted order is **verdict → board triple (5) → stack (5b) → content (6) → owner (7)**, and the
-steps below appear in that order. Both checks come before any content, because a reader who has seen
+steps below appear in that order. With no snapshot here it is **snapshots elsewhere (8) →
+reconstructed position (8) → owner (7)**. Both checks come before any content, because a reader who has seen
 the briefing has already started believing it.
 
 **`RESUME-CURRENT`** — the commit matches **and** the dirty flag matches. Say the resume point is
@@ -170,7 +173,28 @@ owner: /nw-execute  (wave: deliver)
 and ask, under the decision-request standard `SKILL.md` names, then stop before the work. This is the common case on a mixed board, not an edge case: most
 cards are not nWave work, and the absence of a label is not permission.
 
-**`RECONSTRUCT`** — no snapshot exists. Derive the position from whatever owns it: the
+## 8. No snapshot here: another worktree first, then RECONSTRUCT
+
+### Found in another worktree
+
+A snapshot written from another worktree — or by a session whose shell sat apart from its work — sits at
+that worktree's root, where this one never looks. Before reconstructing, run
+`scan --except <this root>`. It prints `NONE`, or one `SNAPSHOT` line per other worktree holding a
+snapshot: its path and branch, the recorded commit and dirty flag, that worktree's HEAD and dirty state
+now, `ahead` and `behind` — step 4's `A` and `B`: commits only the snapshot has, and commits only that
+worktree's HEAD has, or `unreachable` for both — and a `verdict`. `verdict=UNREADABLE` names a snapshot
+this session could not read; report it as unreadable.
+
+**On one or more, report `SNAPSHOT-ELSEWHERE` before anything reconstructed**, naming every snapshot with
+its path, branch and verdict, in the shape the verdict lines above give — `STALE` with its distance, or
+current. **Report `scan`'s verdict, taken against that worktree's own tree**; the shell's HEAD is a
+different tree, and against it a current snapshot reads as off-history. Name only each snapshot's path,
+branch and verdict, and leave the choice to the human: `/phil:resume` run from that worktree reads it
+whole. Then reconstruct as below, labelled as such: this worktree still has no snapshot.
+
+`NONE` adds nothing: reconstruct as before.
+
+**`RECONSTRUCT`** — no snapshot exists here. Derive the position from whatever owns it: the
 `nwave-slice-status` skill for a feature's wave, slice, and step state, and git for the branch and
 recent commits.
 

@@ -85,7 +85,12 @@ STACK = {"PUSHED", "POPPED", "SHOWN", "STACK-EMPTY", "STACK-UNKNOWN", "WRITE-REF
 # because `/phil:stack` deliberately carries no ceiling.
 REPORT_SHAPE = {"REPORT-CLIPPED", "CEILING-BREACHED"}
 
-LIVE = CAPTURE_TERMINAL | FRESHNESS | OWNER | BOARD | ADDITIONAL | STACK | REPORT_SHAPE
+# Which worktree a snapshot belongs to (card 89, 2026-12-02). `ASK-WORKTREE` stands beside a capture or
+# a stack write, or alone where no answer came; `SNAPSHOT-ELSEWHERE` stands beside `RECONSTRUCT`, or
+# alone on `show`. Neither belongs to one path, so they are their own set.
+WORKTREE = {"ASK-WORKTREE", "SNAPSHOT-ELSEWHERE"}
+
+LIVE = CAPTURE_TERMINAL | FRESHNESS | OWNER | BOARD | ADDITIONAL | STACK | REPORT_SHAPE | WORKTREE
 KNOWN = LIVE | UNBUILT
 
 

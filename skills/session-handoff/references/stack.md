@@ -11,6 +11,12 @@ is happening. These three verbs exist so that reason can be caught then rather t
 All three read the snapshot through `head`. `push` and `pop` write the body back through `carry`, under
 *Writing the snapshot* in `SKILL.md`, header reproduced byte-for-byte; `show` writes nothing.
 
+**All three resolve `<root>` first, with `root`, per *Which worktree holds it* in `SKILL.md`.** A push
+from a shell in the main checkout, during work in a linked worktree, belongs in the linked worktree's
+snapshot, and so does the pop that closes it. Where `root` names several worktrees, `push` and `pop` ask
+which (`ASK-WORKTREE`) and write nothing until the human answers; `show` asks nothing and goes to *Found
+elsewhere* below.
+
 ## push — `/phil:stack push "<what>" "<why>"`
 
 1. **Require the why.** A frame naming only what was entered records the half that is derivable from the
@@ -23,7 +29,8 @@ All three read the snapshot through `head`. `push` and `pop` write the body back
    that moment, so the ask offers no guessed reason as an option; and the frame's `what` is already
    on screen, so it belongs in the context block rather than the counted ask.
 
-2. **Read the snapshot through `head`**; the `SHA` it prints is `h1`. `SHA absent` is the create
+2. **Run `root`, settle `<root>`, then read `<root>`'s snapshot through `head`.** Several worktrees
+   ask (`ASK-WORKTREE`), and nothing is written before the answer. The `SHA` `head` prints is `h1`. `SHA absent` is the create
    path below.
 3. **Append the frame** innermost-last, in the frame template *The snapshot* in `SKILL.md` gives,
    stamped with the **full** current UTC minute and `crossed 0`. **Every frame carries the full date**, deeper ones included,
@@ -38,8 +45,8 @@ All three read the snapshot through `head`. `push` and `pop` write the body back
 **Where no snapshot exists, create one carrying the stack alone.** A diversion is payload, so this is
 not the `NO-OP` case — but the why and the next action are **absent**, never invented.
 
-Such a file still needs a header. Write `captured: never` and stamp `commit:` and `dirty:` from the tree
-per *The snapshot* — the one sanctioned exception to the header rule, since there is no prior header to reproduce.
+Such a file still needs a header. Write `captured: never` and stamp `commit:` and `dirty:` from
+`<root>`'s tree, exactly as `stamp --root <root>` prints them, per *The snapshot* — the one sanctioned exception to the header rule, since there is no prior header to reproduce.
 `captured: never` is the load-bearing token: a fingerprint exists, and no payload was ever captured
 against it. What read-back does with that is BOOTSTRAP step 5c, in `references/bootstrap.md`.
 
@@ -48,19 +55,34 @@ a forge write per push would put the board on the critical path of a mid-session
 
 ## show — `/phil:stack` or `/phil:stack show`
 
-1. **Read the snapshot through `head`.** Ignore its hash; nothing is written. `SHA absent` is `unknown`.
+1. **Run `root`, then read `<root>`'s snapshot through `head`.** Ignore its hash; nothing is written.
+   Where `root` names several worktrees, skip `head` and go to *Found elsewhere*; `SHA absent` goes there
+   too, before it may render `unknown`.
 2. **Render the trace**: every frame with what it is, why it was pushed, and how long it has been open.
    Mark the innermost — that is where attention is — and mark `⚠ stale` any frame whose `crossed` is 2
    or more, per *The snapshot* in `SKILL.md`. Render `crossed` where it is non-zero, so the mark shows its
    working rather than asserting a judgement.
-3. **Report** `SHOWN`, or one of the two empties below.
+3. **Report** `SHOWN`, one of the two empties below, or `SNAPSHOT-ELSEWHERE`.
 
 **`unknown` and `none` are different answers and must not be collapsed.** No snapshot at all →
 `unknown` (a claim about the record). A snapshot with no `## Stack` → `none` (a claim about the work).
 
+### Found elsewhere
+
+Where `<root>` holds no snapshot, or `root` named several worktrees, run
+`scan --except <root>` (no `--except` where several were named). It prints one `SNAPSHOT` line per other
+worktree holding a snapshot, or `NONE`.
+
+- **`NONE`** — the record is absent everywhere: `unknown`, `STACK-UNKNOWN` as before.
+- **One or more** — report `SNAPSHOT-ELSEWHERE`: name every path and branch with the verdict and
+  distance `scan` printed, and nothing more. **Leave the choice to the human**, even where only one was
+  found: they run `/phil:stack` from the worktree whose work they are in.
+
 ## pop — `/phil:stack pop`
 
-1. **Read the snapshot through `head`**; the `SHA` it prints is `h1`. `SHA absent` is `STACK-UNKNOWN`.
+1. **Run `root`, settle `<root>`, then read `<root>`'s snapshot through `head`**; the `SHA` it prints is
+   `h1`. Several worktrees ask (`ASK-WORKTREE`) first. `SHA absent` goes to *Found elsewhere*, writing
+   nothing: `STACK-UNKNOWN` where `scan` finds none, `SNAPSHOT-ELSEWHERE` where it finds any.
 2. **Delete the innermost frame only** — the last line of `## Stack`. Popping anything else is editing
    the stack rather than navigating it; do that by hand, which the prose format allows on purpose.
 3. **Remove the `## Stack` section entirely** when the last frame goes. An empty heading asserts the work

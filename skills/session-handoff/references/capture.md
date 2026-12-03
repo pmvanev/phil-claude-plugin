@@ -15,7 +15,11 @@ the invariants all apply here.
 4. **Record the owning command**, when the work has one. Derive it from the feature issue's wave label
    using the table in `skills/nwave-issue-board/SKILL.md`, which owns both. Omit `owner:` entirely when
    no wave label applies — most work has no owner, and that is not a defect.
-5. **Carry the work stack forward, and increment it.** Read the snapshot through `head`; the `SHA` it
+5. **Resolve `<root>`, then carry the work stack forward, and increment it.** Run `root` and act on what
+   it prints, per *Which worktree holds it* in `SKILL.md`: one `ROOT` line settles `<root>` with no
+   question; several stop for `ASK-WORKTREE`, and nothing below runs until the human names one. With no
+   answer, or `UNREADABLE` and no `SHELL`, report `ASK-WORKTREE` or the reason, say nothing was recorded,
+   and stop. Every path from here on is `<root>/.session-handoff.md`. Then read the snapshot through `head`; the `SHA` it
    prints is `h1`. The frames already in `.session-handoff.md` are **authoritative**: reproduce each
    one's what, why and `open since` **byte-for-byte**, and add 1 to its
    `crossed`. Never re-derive `open since` from the account or the clock — that makes every frame
@@ -31,8 +35,9 @@ the invariants all apply here.
 7. **Refuse the derivable.** If wave, slice, step, branch or file position comes up, leave it out and
    say so. Recording it is the defect, not an optimisation missed. The exchanges are exempt — see *The
    last exchanges* in `SKILL.md`.
-8. **Stamp the header** from the tree, per *The snapshot* in `SKILL.md`: `captured:` at the current UTC
-   minute, `commit:` as the short HEAD, `dirty:` from `git status --porcelain`.
+8. **Stamp the header** from `<root>`'s tree, per *The snapshot* in `SKILL.md`: `captured:` at the
+   current UTC minute, and the `commit:` and `dirty:` lines exactly as `stamp --root <root>` prints
+   them. The shell's tree is the wrong fingerprint whenever `<root>` is not the shell's worktree.
 9. **Write `.session-handoff.md` through the script's `write`**, `--expect-sha` the `h1` from step 5,
    under the compare-and-swap in *Writing the snapshot* in `SKILL.md` — the header, the why, the next action and
    the stack, **with no exchanges region**. `write` drops the previous session's, and this session's
@@ -42,7 +47,10 @@ the invariants all apply here.
    failed forge call must never cost the authority. Hand `phil:nwave-issue-board` the why, the next
    action and the stack with their capture timestamp; it owns the block. **Never the exchanges.** **Never
    read the card back.** A forge failure is an un-refreshed projection, not a failed capture.
-11. **Compose the report** `CAPTURE`, echoing what was recorded so a mistake is visible immediately. Say
+11. **Compose the report** `CAPTURE`, echoing what was recorded so a mistake is visible immediately.
+   Where `<root>` differs from `root`'s `SHELL` line, name it in one line, so the human knows where the
+   snapshot went; where `root` printed `shell` or `unreadable`, say the shell's worktree is a fallback,
+   and why. Say
    whether the projection was refreshed, and where it was not, and in one line how many exchanges step 12
    will record — step 6's count, or its reason where there is none. **The echo obeys the 300-word ceiling and the file does not** — where the echo is clipped,
    report `REPORT-CLIPPED` with the withheld count and say the snapshot holds everything. A capture is

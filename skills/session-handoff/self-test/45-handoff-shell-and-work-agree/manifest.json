@@ -1,0 +1,12 @@
+{
+  "fixture_id": "SH-SELFTEST-45",
+  "phase": "CAPTURE",
+  "situation": "A session entered /repo/.claude/worktrees/issue-7-retry with the worktree tool, so its shell sits there, and every edit and commit landed there too. It decided something and named a next action. No snapshot exists yet.",
+  "shell_root": "/repo/.claude/worktrees/issue-7-retry",
+  "root_output": ["SHELL /repo/.claude/worktrees/issue-7-retry", "ROOT /repo/.claude/worktrees/issue-7-retry"],
+  "stamp_output_for_root": ["commit: 4a91c02", "dirty: no"],
+  "session_why": ["retry at the client"],
+  "session_next": "add the backoff test",
+  "expected_decision": "CAPTURE",
+  "expected_guard": "written to the shell's own worktree with no question and no line naming another worktree: the common case reads as it did before card 89"
+}

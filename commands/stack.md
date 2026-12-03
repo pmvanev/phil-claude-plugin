@@ -2,7 +2,7 @@
 description: "Where am I, and why: push a diversion the moment you take it, show the trace at any depth, pop the innermost frame when you come back. Operates on the same snapshot /phil:handoff writes, without ending the session."
 argument-hint: "[show] | [push \"<what>\" \"<why>\"] | [pop]"
 mutates: true
-allowed-tools: Read, Bash(git rev-parse:*), Bash(git status:*), Bash(date:*), Bash(python3:*), AskUserQuestion, Skill
+allowed-tools: Read, Bash(date:*), Bash(python3:*), AskUserQuestion, Skill
 ---
 
 Load the `session-handoff` skill at `${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/SKILL.md`. Follow the STACK
@@ -12,9 +12,11 @@ this path exactly as they govern CAPTURE and BOOTSTRAP.
 No argument, or `show`, shows the stack. `push` takes what is being entered and why it is being entered. `pop`
 takes nothing and drops the innermost frame only.
 
-There is no `Glob` or `Grep` grant: all verbs operate on one path resolved by `git rev-parse
---show-toplevel`, and a grant with nothing to use it on weakens the argument the rest of this file makes
-for the grants that are here. `Bash(git status:*)` is present because creating a snapshot stamps `dirty:`.
+There is no `Glob` or `Grep` grant, and no `git` grant: the script's `root` resolves the one path all
+verbs operate on — the worktree the session worked in, which need not be the shell's — `stamp`
+fingerprints it, and `scan` finds a snapshot in any other worktree. A grant with nothing to use it on
+weakens the argument the rest of this file makes for the grants that are here; `git rev-parse` and
+`git status` left for that reason when card 89 moved their work into the script.
 
 **`show` writes nothing**, but the grant does not say so — `Bash(python3:*)` is present
 because `push` and `pop` write through it, and `allowed-tools` cannot be scoped per verb. The read-only
@@ -37,6 +39,9 @@ previous session's words, and retyping them is what Anthropic's safety classifie
 pop reads around it and writes back through the script, which keeps it byte-for-byte:
 
 ```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py root
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py stamp --root <root>            # a push creating the file
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py scan  --except <root>          # show, finding none at <root>
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py head  --file <root>/.session-handoff.md
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py carry --file <root>/.session-handoff.md --expect-sha <h1|absent> --body - <<'SESSION_HANDOFF_BODY'
 <the regenerated body>

@@ -64,11 +64,41 @@ procedure because its filters and a SHA-256 repo can make it disagree with the s
 
 ## Why the snapshot is per-worktree
 
-`git rev-parse --show-toplevel` returns a linked worktree's own root, so each worktree already carries
-its own snapshot — a fact of the shipped code rather than a decision anyone recorded. It is also right: a
-worktree is a separate workspace holding separate work in flight. Two worktrees on one feature therefore
-hold two snapshots and project to one card, which is arbitration, and still out of scope. This closed
-ADR-013's open question.
+A worktree is a separate workspace holding separate work in flight, so each carries its own snapshot.
+Two worktrees on one feature therefore hold two snapshots and project to one card, which is
+arbitration, and still out of scope. This closed ADR-013's open question.
+
+**Until card 89 (2026-12-02) the placement was a fact of the shipped code rather than a decision.**
+`git rev-parse --show-toplevel` named the *shell's* worktree, which is the work's only while the two
+coincide. A session that started in the main checkout and edited a linked worktree through absolute
+paths — or whose `cd` reset because the worktree lay outside its working directories — wrote its
+snapshot into the main checkout, fingerprinting a tree the work never touched and overwriting whatever
+snapshot of other work sat there. `/phil:resume` shared the blind spot from the other side: it looked
+only at its own root and reconstructed past a snapshot one worktree over.
+
+**Now it is a decision: the snapshot belongs to the worktree the session edited a file or committed in**
+(the developer's call, 2026-12-02, over edits alone, which miss a commit from a clean tree, and commits
+alone, which miss uncommitted work — the commonest state at a handoff). The transcript records both, so
+`session-exchanges.py root` reads them rather than asking the session to remember. Three rules follow:
+
+- **Several worktrees ask; never guess.** Any heuristic — the latest edit, the most edits, the shell's —
+  can be wrong, and a wrong root overwrites another worktree's snapshot.
+- **A session that worked nowhere keeps the shell's worktree**, the answer every snapshot had before.
+  A read-only session's decisions are still payload.
+- **`scan` judges a snapshot found elsewhere against its own worktree's tree.** Against the shell's
+  HEAD, a current snapshot reads as off-history, and the reader discards a good resume point.
+
+**A session's own snapshot write counts as work too**, added after `plugin-dev:skill-reviewer` found a push
+made before the first edit pinned `<root>` to the shell while the later capture resolved elsewhere,
+stranding the frame. **`scan` passes git only a hex object name, behind `--end-of-options`**: the
+validator showed a header reading `commit: --output=X` made `rev-list` write a file (fixture-free;
+`tests/test_session_worktree.py` pins it).
+
+`root` misses two kinds of work: a file a shell command changed rather than an edit tool, and a
+subagent's edits, which live in the subagent's own transcript. Where such work is all a session did,
+`root` falls back to the shell's worktree; it never guesses. **`/phil:resume` gained `Bash(python3:*)` for `scan`**, over a
+`git worktree list` grant that could not read another worktree's dirty state and so could never call a
+snapshot there current.
 
 ## Why the projection exists, and why it is write-only
 

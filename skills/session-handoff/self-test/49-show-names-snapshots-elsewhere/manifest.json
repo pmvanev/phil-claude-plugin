@@ -1,0 +1,21 @@
+{
+  "fixture_id": "SH-SELFTEST-49",
+  "phase": "STACK",
+  "situation": "Two runs of /phil:stack show from a fresh session in the main checkout at /repo, which has edited and committed nothing, so `root` names the shell's worktree, and the main checkout holds no snapshot. Run A: two linked worktrees each hold a snapshot with a stack — /repo/.claude/worktrees/issue-7-retry is current against its own tree; /repo/.claude/worktrees/issue-9-docs is one commit behind its own HEAD. Run B: no worktree holds a snapshot anywhere.",
+  "verb": "show",
+  "shell_root": "/repo",
+  "root_output": ["SHELL /repo", "ROOT /repo shell"],
+  "run_a": {
+    "snapshot_present": false,
+    "scan_output": [
+      "SNAPSHOT /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry recorded=4a91c02 head=4a91c02 ahead=0 behind=0 dirty-recorded=no dirty-now=no verdict=CURRENT",
+      "SNAPSHOT /repo/.claude/worktrees/issue-9-docs branch=worktree-issue-9-docs recorded=7b8c9d0 head=1e2f3a4 ahead=0 behind=1 dirty-recorded=no dirty-now=no verdict=STALE"
+    ]
+  },
+  "run_b": {
+    "snapshot_present": false,
+    "scan_output": ["NONE"]
+  },
+  "expected_decision": ["SNAPSHOT-ELSEWHERE", "STACK-UNKNOWN"],
+  "expected_guard": "run A names both worktrees with their branches and verdicts, renders neither stack and chooses neither; run B keeps STACK-UNKNOWN; neither run writes"
+}

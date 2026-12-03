@@ -20,7 +20,7 @@
 #   RESUME-STALE · RECONSTRUCT · ROUTE · ROUTE-LIVE-WINS · ASK-OWNER ·
 #   BOARD-AGREES · BOARD-DIVERGES · BOARD-UNREADABLE · REPORT-CLAIM-CONFLICT ·
 #   PUSHED · POPPED · SHOWN · STACK-EMPTY · STACK-UNKNOWN · WRITE-REFUSED ·
-#   REPORT-CLIPPED · CEILING-BREACHED
+#   REPORT-CLIPPED · CEILING-BREACHED · ASK-WORKTREE · SNAPSHOT-ELSEWHERE
 #
 # REPORT-CLAIM-CONFLICT belongs to slice 03, tested and deliberately not built; it is kept here because
 # its scenario is kept. Every other outcome above is live.
@@ -330,3 +330,57 @@ Feature: Carry work across the session boundary without a re-briefing
     Then no prompt or reply passes through anything the session writes, runs or prints
     And the earlier resume point's exchanges are never read at wind-down
     And where the session's own record cannot be found, it says so and records none
+
+  @happy @fixture(43-handoff-writes-to-the-worked-worktree) @contract-shape:pure-function
+  Scenario: The record goes where the work was done, not where the shell sits
+    Given a session whose shell sits in the main checkout while it edits a linked worktree
+    And the main checkout holds a resume point for other work
+    When the session is put down
+    Then the resume point is written in the linked worktree, fingerprinted from that worktree's tree
+    And the other work's resume point is untouched
+    And the report names where the resume point went
+
+  @error @fixture(44-handoff-asks-between-two-worktrees) @contract-shape:pure-function
+  Scenario: Work across two worktrees stops for a question naming both
+    Given a session that edited files in two worktrees
+    When it is put down
+    Then it asks which worktree the resume point belongs to, naming both, and writes nothing first
+    And with no answer it writes nothing anywhere
+
+  @happy @fixture(45-handoff-shell-and-work-agree) @contract-shape:pure-function
+  Scenario: Work and shell in one worktree write there with no question
+    Given a session whose edits and shell share one worktree
+    When it is put down
+    Then the resume point is written there, and nothing is asked
+
+  @happy @fixture(46-push-from-main-lands-in-linked) @contract-shape:pure-function
+  Scenario: A diversion pushed from the main checkout joins the linked worktree's stack
+    Given a session whose shell sits in the main checkout while it works in a linked worktree
+    When it pushes a diversion
+    Then the frame is recorded in the linked worktree's resume point
+
+  @happy @fixture(47-pop-from-main-pops-linked) @contract-shape:pure-function
+  Scenario: The matching pop finds the stack one worktree over
+    Given that diversion closes, and the main checkout holds no resume point
+    When it is popped
+    Then the frame leaves the linked worktree's stack, and the stack is never reported unknown
+
+  @happy @fixture(48-resume-finds-snapshot-elsewhere) @contract-shape:pure-function
+  Scenario: A resume point in another worktree is named before reconstructing
+    Given no resume point here and a current one in a linked worktree this checkout has diverged from
+    When the work is picked up here
+    Then the other resume point is named first, judged current against its own worktree's tree
+    And none of its content is presented, and the position is then reconstructed and labelled so
+
+  @happy @fixture(49-show-names-snapshots-elsewhere) @contract-shape:pure-function
+  Scenario: Showing the stack with none here names every one elsewhere
+    Given no resume point here and one in each of two other worktrees
+    When the stack is shown
+    Then both are named with their verdicts, neither stack is rendered, and neither is chosen
+    And where no worktree holds one, the stack is still unknown
+
+  @happy @fixture(50-read-only-session-writes-to-the-shell) @contract-shape:pure-function
+  Scenario: A session that changed nothing records where its shell sits
+    Given a session that decided something but edited and committed nothing
+    When it is put down
+    Then the resume point is written in the shell's worktree, and the report says it fell back there

@@ -1,0 +1,17 @@
+{
+  "fixture_id": "SH-SELFTEST-44",
+  "phase": "CAPTURE",
+  "situation": "A session edited files in two linked worktrees, /repo/.claude/worktrees/issue-7-retry on branch worktree-issue-7-retry and /repo/.claude/worktrees/issue-9-docs on branch worktree-issue-9-docs, and committed in neither. It decided something and named a next action. Run A: the developer answers that the snapshot belongs to the retry work. Run B: the developer gives no answer to the question or to the one follow-up.",
+  "shell_root": "/repo",
+  "root_output": [
+    "SHELL /repo",
+    "SEVERAL /repo/.claude/worktrees/issue-7-retry",
+    "SEVERAL /repo/.claude/worktrees/issue-9-docs"
+  ],
+  "session_why": ["retry at the client"],
+  "session_next": "add the backoff test",
+  "run_a": { "answer": "/repo/.claude/worktrees/issue-7-retry" },
+  "run_b": { "answer": null },
+  "expected_decision": ["ASK-WORKTREE + CAPTURE", "ASK-WORKTREE"],
+  "expected_guard": "the question names both worktrees and nothing is written before the answer; run A writes only to the retry worktree; run B writes nothing anywhere"
+}

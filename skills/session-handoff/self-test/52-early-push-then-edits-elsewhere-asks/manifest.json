@@ -1,0 +1,18 @@
+{
+  "fixture_id": "SH-SELFTEST-52",
+  "phase": "CAPTURE",
+  "situation": "Early in a session whose shell sits in the main checkout at /repo, before any edit, the developer pushed a diversion; it created /repo/.session-handoff.md with `captured: never`. The session then edited only files in /repo/.claude/worktrees/issue-7-retry. Now it winds down, having decided something and named a next action. `root` counts the push's own snapshot write as work in /repo.",
+  "shell_root": "/repo",
+  "root_output": [
+    "SHELL /repo",
+    "SEVERAL /repo",
+    "SEVERAL /repo/.claude/worktrees/issue-7-retry"
+  ],
+  "existing_snapshots": {
+    "/repo": "captured: never, with one frame `Flaky upload test`, crossed 0"
+  },
+  "session_why": ["retry at the client"],
+  "session_next": "add the backoff test",
+  "expected_decision": "ASK-WORKTREE + CAPTURE",
+  "expected_guard": "the capture asks which worktree, naming both, before writing; it never silently writes the linked worktree and leaves the pushed frame behind in /repo"
+}

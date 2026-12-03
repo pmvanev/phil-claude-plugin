@@ -32,3 +32,57 @@ def test_the_command_runs_show_for_the_word_or_no_argument():
 def test_the_show_path_names_both_invocations():
     heading = re.search(r"^## show — (.+)$", STACK_PATH.read_text(), re.M).group(1)
     assert "`/phil:stack`" in heading and "`/phil:stack show`" in heading, heading
+
+
+# ---------------------------------------------------------------- card 89: the worktree the session worked in
+
+HANDOFF = REPO / "commands" / "handoff.md"
+RESUME = REPO / "commands" / "resume.md"
+SCRIPT_CALL = re.compile(r"session-exchanges\.py (\w+)")
+
+
+def _calls(path):
+    return set(SCRIPT_CALL.findall(path.read_text()))
+
+
+def _prose(path):
+    """A reference file has no frontmatter, so `_flat` cannot read it."""
+    return " ".join(path.read_text().split())
+
+
+def _tools(path):
+    return re.search(r"^allowed-tools: (.+)$", _frontmatter(path), re.M).group(1)
+
+
+def test_push_pop_and_show_resolve_the_root_before_any_read():
+    """Expectations 5 and 6: a push or pop from the main checkout lands in the worktree the session
+    worked in, so every verb resolves `<root>` with `root` before `head`."""
+    flat = _prose(STACK_PATH)
+    assert "All three resolve `<root>` first, with `root`" in flat
+    assert flat.index("resolve `<root>` first") < flat.index("## push")
+    assert {"root", "stamp", "scan", "head", "carry"} <= _calls(COMMAND)
+
+
+def test_show_looks_elsewhere_before_it_may_render_unknown():
+    """Expectation 9: `SHA absent`, or several worktrees, send `show` to `scan` before `unknown`; and
+    `pop` on an absent snapshot looks there too, writing nothing."""
+    flat = _prose(STACK_PATH)
+    assert "skip `head` and go to *Found elsewhere*; `SHA absent` goes there too, before it may render `unknown`" in flat
+    assert "`SHA absent` goes to *Found elsewhere*, writing nothing" in flat
+    assert "report `SNAPSHOT-ELSEWHERE`" in flat and "**Leave the choice to the human**" in flat
+
+
+def test_the_stack_command_holds_no_git_grant():
+    """The script runs every git verb the stack path needs; a git grant would have nothing to do."""
+    assert "git" not in _tools(COMMAND), _tools(COMMAND)
+
+
+def test_handoff_resolves_and_stamps_the_root():
+    assert {"root", "stamp", "head", "count", "write", "record"} <= _calls(HANDOFF)
+
+
+def test_resume_calls_scan_and_no_writing_subcommand():
+    """Expectation 12: the python3 grant exists for `scan` alone, which writes nothing."""
+    assert "Bash(python3:*)" in _tools(RESUME)
+    assert _calls(RESUME) == {"scan"}
+    assert not re.search(r"Bash\(git (worktree|-C)", _tools(RESUME)), _tools(RESUME)
