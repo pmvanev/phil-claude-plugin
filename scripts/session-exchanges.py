@@ -342,6 +342,11 @@ def _header(path: Path) -> dict:
 OBJECT_NAME = re.compile(r"^[0-9a-f]{4,64}$")
 
 
+def _head(where) -> str | None:
+    """`where`'s HEAD as a short object name, or None when `rev-parse` failed."""
+    return _git(where, "rev-parse", "--short", "HEAD")
+
+
 def _dirty(where) -> str:
     """`yes`, `no`, or `unknown` when `git status` failed: a tree nobody read is never clean."""
     status = _git(where, "status", "--porcelain")
@@ -353,7 +358,7 @@ def judge(where: Path, recorded: str, dirty_recorded: str) -> dict:
 
     `recorded` comes from a header anyone can edit, and `rev-list` writes through `--output=<file>`:
     only a hex object name reaches git, behind `--end-of-options`. Anything else is unreachable."""
-    head = _git(where, "rev-parse", "--short", "HEAD") or "unknown"
+    head = _head(where) or "unknown"
     dirty_now = _dirty(where)
     counts = (_git(where, "rev-list", "--count", "--left-right", "--end-of-options", f"{recorded}...HEAD")
               if OBJECT_NAME.match(recorded) else None)
@@ -558,7 +563,7 @@ def cmd_stamp(args) -> int:
     """The header's `commit:` and `dirty:` for `<root>`'s tree — the fingerprint a capture or a creating
     push stamps. `/phil:stack` holds no git grant, so the fingerprint of any worktree, the shell's
     included, comes from here."""
-    head = _git(args.root, "rev-parse", "--short", "HEAD") if os.path.isdir(args.root) else None
+    head = _head(args.root) if os.path.isdir(args.root) else None
     if head is None:
         raise Unreadable(f"{args.root} is not a git worktree")
     print(f"commit: {head}")
