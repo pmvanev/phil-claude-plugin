@@ -63,9 +63,12 @@ def _draft(manifest):
 
 
 def _spans(kind=None):
-    """Every (fixture, kind, span) the manifests name, as pytest params with the span in the id."""
+    """Every (fixture, kind, span) the manifests name, as pytest params with the span in the id.
+
+    Runs at collection, so a manifest without `spans` yields no params rather than aborting the
+    session; `test_a_manifest_holds_every_required_key` then fails naming the fixture and the key."""
     return [pytest.param(m, k, s, id=f"{_id(m)}:{k}:{s[:30]}")
-            for m in FIXTURES for k, spans in _m(m)["spans"].items() for s in spans
+            for m in FIXTURES for k, spans in _m(m).get("spans", {}).items() for s in spans
             if kind in (None, k)]
 
 
@@ -115,7 +118,7 @@ def test_a_fixture_supplies_inputs_never_the_rewrite(manifest, key):
 
 @pytest.mark.parametrize("name,required", SPAN_ROWS, ids=[name for name, _ in SPAN_ROWS])
 def test_the_manifest_names_every_span_kind_its_draft_must_hold(name, required):
-    named = set(_m(_manifest(name))["spans"])
+    named = set(_m(_manifest(name)).get("spans", {}))
     assert required <= named, f"{name} lacks {required - named}"
 
 
