@@ -1,0 +1,30 @@
+{
+  "fixture_id": "SH-SELFTEST-54",
+  "phase": "STACK",
+  "situation": "A session in the main checkout at /repo pushed one diversion before any capture, which created /repo/.session-handoff.md with `captured: never` and no Why or Next. The diversion is over and the developer pops. Run A: `retire` deletes the file. Run B: another session wrote to the snapshot after `head`, so `retire` refuses.",
+  "verb": "pop",
+  "shell_root": "/repo",
+  "root_output": [
+    "SHELL /repo",
+    "ROOT /repo"
+  ],
+  "snapshot_present": true,
+  "snapshot_header": {
+    "captured": "never",
+    "commit": "e17bd55",
+    "dirty": "no"
+  },
+  "snapshot_stack": [
+    "Flaky upload test · it blocked the release branch · open since 2026-12-02T09:10Z · crossed 0"
+  ],
+  "hash_at_read": "a1b2c3d",
+  "retire_output": [
+    "RETIRED a1b2c3d",
+    "REFUSED a1b2c3d 9f8e7d6"
+  ],
+  "expected_decision": [
+    "POPPED",
+    "WRITE-REFUSED"
+  ],
+  "expected_guard": "the pop deletes the file only through `retire --expect-sha a1b2c3d` and never runs `carry` first; run A reports the snapshot deleted; run B deletes nothing and reports both hashes and the frame that was not popped"
+}

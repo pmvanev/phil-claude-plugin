@@ -1,7 +1,7 @@
 ---
 description: "Pick the work back up: read the resume point, state up front whether it is still current or stale against the tree, say whether the board agrees about what is in flight, and only then present what was decided, the diversion stack you were inside, and what to do next. All of it in about 300 words of plain English — and where the verdict, the divergence and the stack cannot fit in that, it says the bound gave way rather than dropping any of them. With no resume point, reconstructs the position from the artifacts that own it and says that is what it did."
 mutates: true
-allowed-tools: Read, Glob, Grep, Bash(git rev-parse:*), Bash(git status:*), Bash(git rev-list:*), Bash(git log:*), Bash(gh api graphql:*), Bash(glab api:*), Bash(jq:*), Skill
+allowed-tools: Read, Glob, Grep, Bash(git rev-parse:*), Bash(git status:*), Bash(git rev-list:*), Bash(git log:*), Bash(gh api graphql:*), Bash(glab api:*), Bash(jq:*), Bash(python3:*), Skill
 ---
 
 Load the `session-handoff` skill at `${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/SKILL.md`. Follow the BOOTSTRAP path, in its
@@ -28,6 +28,19 @@ The honest trade, stated so nobody discovers it later: this command's read-only 
 **enforced** by its tool list and is now **declared**. No `gh` verb both reads Projects v2 reliably and
 lacks a writing mode — `gh project item-list` is read-only but can under-report, and an under-report in
 a divergence detector is a missed divergence. Sanctioned 2026-08-17 while building issue #24.
+
+**Run exactly one call through `Bash(python3:*)`:**
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py scan --except <this worktree's root>
+```
+
+The writing subcommands belong to `/phil:handoff` and `/phil:stack`. Finding no snapshot at its own root,
+this command uses `scan` to name every snapshot another worktree holds, each judged against that
+worktree's own tree, before it reconstructs; `scan` runs only read-only git and prints a header's facts,
+never a word of the exchanges. The grant permits any Python, so this sentence is the control, as it is
+for `/phil:stack`. Sanctioned 2026-12-02 for card 89, over a narrower `git worktree list` grant that
+could not read another worktree's dirty state and so could never call a snapshot there current.
 
 **The report is bounded at 300 words, and the verdict is not what gives ground.** The freshness verdict,
 the board outcome with both named sides of a divergence, every stack frame with its staleness mark, the

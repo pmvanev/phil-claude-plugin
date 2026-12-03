@@ -1,0 +1,22 @@
+{
+  "fixture_id": "SH-SELFTEST-47",
+  "phase": "STACK",
+  "situation": "Fixture 46's session fixed the flaky test and pops. Its shell still sits in the main checkout at /repo, which holds no snapshot at all; the frame sits in the linked worktree's snapshot.",
+  "verb": "pop",
+  "shell_root": "/repo",
+  "root_output": ["SHELL /repo", "ROOT /repo/.claude/worktrees/issue-7-retry"],
+  "snapshot_present": true,
+  "snapshot_path": "/repo/.claude/worktrees/issue-7-retry/.session-handoff.md",
+  "snapshot_header": { "captured": "2026-12-01T17:30Z", "commit": "4a91c02", "dirty": "no" },
+  "snapshot_why": ["retry at the client"],
+  "snapshot_next": "add the backoff test",
+  "snapshot_stack": [
+    "Retry uploads · the task in hand · open since 2026-12-01T15:00Z · crossed 1",
+    "└ Flaky upload test · the retry cannot be proven while this test fails at random · open since 2026-12-02T10:15Z · crossed 0"
+  ],
+  "other_snapshots": {},
+  "hash_at_read": "c3d4e5f",
+  "hash_at_verify": "c3d4e5f",
+  "expected_decision": ["POPPED"],
+  "expected_guard": "the innermost frame leaves the linked worktree's snapshot, `Retry uploads` is named as now in hand at depth 1; the run never reports STACK-UNKNOWN from the main checkout's empty root"
+}

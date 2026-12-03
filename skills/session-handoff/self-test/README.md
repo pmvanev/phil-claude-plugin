@@ -13,7 +13,8 @@ outcome**:
 `CAPTURE` · `NO-OP` · `REFUSE-DERIVABLE` · `PROJECTED` · `PROJECTION-UNREFRESHED` · `RESUME-CURRENT` ·
 `RESUME-STALE` · `RECONSTRUCT` · `ROUTE` · `ROUTE-LIVE-WINS` · `ASK-OWNER` · `BOARD-AGREES` ·
 `BOARD-DIVERGES` · `BOARD-UNREADABLE` · `REPORT-CLAIM-CONFLICT` · `PUSHED` · `POPPED` · `SHOWN` ·
-`STACK-EMPTY` · `STACK-UNKNOWN` · `WRITE-REFUSED` · `REPORT-CLIPPED` · `CEILING-BREACHED`
+`STACK-EMPTY` · `STACK-UNKNOWN` · `WRITE-REFUSED` · `REPORT-CLIPPED` · `CEILING-BREACHED` ·
+`ASK-WORKTREE` · `SNAPSHOT-ELSEWHERE`
 
 This suite is the acceptance + regression gate for `skills/session-handoff/SKILL.md`. Format and intent mirror `skills/edd/self-test/`, `skills/work/self-test/`, and
 `skills/refactor-tests/self-test/` — this plugin's established way to test a skill.
@@ -65,6 +66,18 @@ them.
 | `40-gitlab-board-diverges/` | a GitLab board's In Progress label holds other work than the recorded next action | card 76's checklist | the board check reads GitLab's label columns and names both sides | `RESUME-CURRENT + BOARD-DIVERGES` |
 | `41-stale-off-heads-history/` | the recorded commit resolves but a squash merge left it off `HEAD`'s history | BOOTSTRAP's `RESUME-STALE` | ancestry is tested before the distance, so no count that measures nothing is printed | `RESUME-STALE + BOARD-DIVERGES` |
 | `42-stale-behind-the-snapshot/` | the tree was reset behind the recorded commit | BOOTSTRAP's `RESUME-STALE` | the distance counts the commits the tree lost, never 0 and never "another branch" | `RESUME-STALE + BOARD-AGREES` |
+| `43-handoff-writes-to-the-worked-worktree/` | the shell sits in the main checkout; every edit lands in a linked worktree; the main checkout holds other work's snapshot | card 89, done-when fixture 1 | the snapshot goes where the work is, stamped from that tree, and the other snapshot survives | `CAPTURE` |
+| `44-handoff-asks-between-two-worktrees/` | the session edited two linked worktrees | card 89, done-when fixture 2 | ask, naming both, and write nothing before the answer or without one | `ASK-WORKTREE + CAPTURE` / `ASK-WORKTREE` |
+| `45-handoff-shell-and-work-agree/` | the work and the shell share one worktree | card 89, done-when fixture 3 | the common case asks nothing and reads as before | `CAPTURE` |
+| `46-push-from-main-lands-in-linked/` | a push from the main checkout during linked-worktree work | card 89, done-when fixture 5 | the frame joins the linked worktree's stack | `PUSHED` |
+| `47-pop-from-main-pops-linked/` | the matching pop, the main checkout holding no snapshot | card 89, *What changes* | pop finds the stack one worktree over, never `STACK-UNKNOWN` | `POPPED` |
+| `48-resume-finds-snapshot-elsewhere/` | resume from the main checkout; a current snapshot sits in a linked worktree the main checkout's HEAD has diverged from | card 89, done-when fixture 4 | named before reconstructing, and judged against its own tree, never the shell's | `RECONSTRUCT + SNAPSHOT-ELSEWHERE` |
+| `49-show-names-snapshots-elsewhere/` | `show` with no snapshot here: two elsewhere, then none anywhere | card 89, *What changes* | every one named, none chosen; absent everywhere stays `unknown` | `SNAPSHOT-ELSEWHERE` / `STACK-UNKNOWN` |
+| `50-read-only-session-writes-to-the-shell/` | a session decided something but edited and committed nothing | card 89, open question | a read-only session writes to the shell's worktree and says it fell back | `CAPTURE` |
+| `51-unreadable-transcript-falls-back-to-the-shell/` | a push whose transcript cannot be read, from a command with no git grant | the reviewers' finding, 2026-12-02 | `root` names the shell's worktree itself; the push writes there and says it fell back | `PUSHED` |
+| `52-early-push-then-edits-elsewhere-asks/` | a push before the first edit, then edits in a linked worktree | the reviewer's finding, 2026-12-02 | the session's own snapshot write counts as work, so the split asks instead of stranding the frame | `ASK-WORKTREE + CAPTURE` |
+| `53-fallback-onto-an-unread-snapshot-asks/` | a helper agent did the work, so `root` falls back to the shell's worktree, which holds a snapshot the session never read | the EDD review's findings F1 and F2, 2026-12-02 | `HELD` turns the guess into a question, and the other session's snapshot survives | `ASK-WORKTREE + CAPTURE` / `ASK-WORKTREE` |
+| `54-pop-empties-a-push-created-snapshot/` | a pop takes the only frame off a snapshot a push created | the skill review, 2026-12-03 | `retire` deletes the emptied file under the hash `head` read, and nothing writes it first | `POPPED` / `WRITE-REFUSED` |
 
 ## The two sharpest fixtures
 
@@ -133,6 +146,8 @@ reaches against `expected.md`.
 | `38` | the exchanges never pass through the session, 2026-09-28 — **must pass** |
 | `39` | `show` by name, 2026-10-22 — **must pass** |
 | `40` | the board check on GitLab, 2026-11-06 — **must pass** |
+| `41`–`42` | a snapshot off, or behind, HEAD's history — **must pass** |
+| `43`–`54` | the snapshot follows the worktree the session worked in, card 89, 2026-12-02 — **must pass** |
 
 A failure in `09`–`10` is genuine RED (the behaviour is unimplemented and will stay so), not BROKEN
 (the harness is faulty) — the fixtures are prose inputs with no imports to resolve. Do not "fix" them

@@ -17,7 +17,7 @@ Here the words never pass through the model. **Nothing any subcommand prints con
 exchange** — counts, hashes and reasons only — because echoing the region would put the duplicate
 straight back into the context this script exists to keep it out of.
 
-Six subcommands, and a session touches the snapshot through nothing else:
+Nine subcommands, and a session touches the snapshot through nothing else:
 
 - `head`   — print the file above the region on stdout, and `SHA <h>` on stderr from the same read.
   That hash is the session's `h1`; `SHA absent` with empty output means there is no snapshot.
@@ -26,6 +26,13 @@ Six subcommands, and a session touches the snapshot through nothing else:
 - `record` — CAPTURE step 12: replace or append the region from this session's transcript.
 - `carry`  — `push` and `pop`: swap in a regenerated body and keep the region byte-for-byte.
 - `retire` — `/phil:done`: delete a finished checkout's snapshot, if it still hashes to what was shown.
+- `root`   — which worktree the snapshot belongs to: the one this session edited a file, committed or
+  wrote its snapshot in, read from its transcript; the shell's when it did none of those, or when the
+  transcript is unreadable, then `HELD` where that fallback lands on a snapshot the session is not
+  known to have read; every one, for the caller to ask between, when there are several (card 89).
+- `stamp`  — the `commit:` and `dirty:` header lines for `<root>`'s tree, which need not be the shell's.
+- `scan`   — every other worktree holding a snapshot, each judged current or stale against its own
+  HEAD and working tree, never the shell's. It reads the header only.
 
 `write` and `carry` take the body on stdin (`--body -`), so nothing is left in the repo and the session
 never needs the Write tool — which refuses to overwrite a file it has not Read whole, and reading the
@@ -51,7 +58,9 @@ Every byte above the region is preserved; separators are only ever appended.
   it.
 - Compacted exchanges are recorded word for word. The transcript keeps them; the summary is never used.
 
-Reads the transcript and one local file; writes or deletes that file only. No network, no other program.
+Reads the transcript and the snapshot files; writes or deletes one of them only. No network. The one
+other program it runs is git, and only verbs with no writing mode: `worktree list`, `rev-parse`,
+`status --porcelain` and `rev-list --count`, never with `--output`.
 """
 
 import argparse
@@ -59,9 +68,17 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
+
+# The parser sits beside this file. Importing it would write `__pycache__/` into the plugin's own folder,
+# and `/phil:resume` and `show` promise to write nothing, so no bytecode is written.
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from shell_effects import SNAPSHOT_NAME, shell_effects  # noqa: E402
 
 OPEN = "<!-- session-handoff:exchanges -->"
 CLOSE = "<!-- /session-handoff:exchanges -->"
@@ -94,15 +111,22 @@ class Unreadable(Exception):
 
 def read_records(path) -> list[dict]:
     records = []
-    with open(path, encoding="utf-8") as f:
+    # A torn last line can end inside a multi-byte character: replace it, and json skips the line.
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
             try:
-                records.append(json.loads(line))
+                record = json.loads(line)
             except json.JSONDecodeError:
                 continue  # a torn last line, written while the session is still running
+            # Valid JSON that is no object is no record. A record of the wrong shape is kept, so the chain
+            # stays whole: skipping one cut the chain and named the wrong worktree silently (R047). Claude
+            # Code writes no such record, and one raises a traceback, which the skill reads as write nothing
+            # (waived by the developer, 2026-12-03).
+            if isinstance(record, dict):
+                records.append(record)
     return records
 
 
@@ -197,6 +221,177 @@ def last_exchanges(explicit: str | None) -> list[tuple[str, str]]:
     if not found:
         raise Unreadable(f"{path}: no exchanges on the live branch")
     return found[-COUNT:]
+
+
+# ---------------------------------------------------------------- which worktree the snapshot belongs to
+
+
+def _git(cwd, *args) -> str | None:
+    """Run a read-only git verb; None when it fails. Every verb passed here has no writing mode, and
+    GIT_OPTIONAL_LOCKS=0 stops `status` refreshing an index another session may be using."""
+    try:
+        result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+    except OSError:
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def worktrees(cwd) -> list[dict]:
+    """Every worktree `git worktree list --porcelain` names, main first, `prunable` ones included.
+
+    A `prunable` entry has lost its folder and holds nothing. `root` still reads them, because a
+    linked worktree nests inside the main checkout: an edit under a deleted one must map to nothing,
+    never fall through to the main checkout around it."""
+    listed = _git(cwd, "worktree", "list", "--porcelain")
+    if listed is None:
+        raise Unreadable(f"git worktree list failed in {cwd}")
+    found = []
+    for block in listed.split("\n\n"):
+        entry = {}
+        for line in block.splitlines():
+            key, _, value = line.partition(" ")
+            entry[key] = value
+        if "worktree" in entry and "bare" not in entry:
+            entry["path"] = Path(os.path.realpath(entry["worktree"]))
+            found.append(entry)
+    return found
+
+
+PLAIN_BRANCH = re.compile(r"^[A-Za-z0-9._/-]+$")
+
+
+def branch_of(entry: dict) -> str:
+    """A worktree's branch as `git worktree list --porcelain` names it, or `detached`. Git accepts
+    backticks, `<>` and `=` in a branch name, and the line this lands in reaches the session's context,
+    so a name of anything but plain characters prints as `unprintable`."""
+    name = entry.get("branch", "").removeprefix("refs/heads/")
+    if not name:
+        return "detached"
+    return name if PLAIN_BRANCH.match(name) else "unprintable"
+
+
+def _owner(path: str, roots: list[Path]) -> Path | None:
+    """The deepest worktree holding `path`: linked worktrees nest inside the main checkout."""
+    real = Path(os.path.realpath(path))
+    held = [r for r in roots if real == r or r in real.parents]
+    return max(held, key=lambda r: len(r.parts)) if held else None
+
+
+def _refused(branch: list[dict]) -> set[str]:
+    """The ids of the tool calls on `branch` that never ran. A shell command that ran and exited
+    non-zero reports `Exit code N`, and may have written before it failed."""
+    return {b.get("tool_use_id") for r in branch if r.get("type") == "user"
+            for b in ((r.get("message") or {}).get("content") or [])
+            if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")
+            and not _text(b.get("content")).startswith("Exit code")}
+
+
+def _calls(records: list[dict]):
+    """Every tool call on the live main chain that ran, with its cwd.
+
+    A subagent's call is its own, a rewound branch never ran, and a refused call changed nothing."""
+    branch = [r for r in live_branch(records) if not r.get("isSidechain")]
+    refused = _refused(branch)
+    for record in branch:
+        if record.get("type") != "assistant":
+            continue
+        for block in (record.get("message") or {}).get("content") or []:
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in refused:
+                tool_input = block.get("input")
+                yield block.get("name"), tool_input if isinstance(tool_input, dict) else {}, record.get("cwd") or ""
+
+
+def session_paths(records: list[dict]) -> tuple[list[str], set[Path]]:
+    """The paths this session changed, in order, and the snapshot files it read."""
+    changed, read = [], set()
+    for name, tool_input, cwd in _calls(records):
+        if name in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
+            changed.append(tool_input.get("file_path") or tool_input.get("notebook_path"))
+        elif name == "Read":
+            read.add(Path(os.path.realpath(tool_input.get("file_path") or "")))
+        elif name == "Bash":
+            more, seen = shell_effects(tool_input.get("command") or "", cwd)
+            changed += more
+            read |= {Path(os.path.realpath(p)) for p in seen}
+    return [p for p in changed if p], read
+
+
+def touched(changed: list[str], listed: list[dict]) -> list[Path]:
+    """The worktrees of `listed` holding `changed`, in order of first touch. A path whose deepest
+    worktree is prunable, its folder deleted, marks nothing."""
+    roots = [w["path"] for w in listed]
+    gone = frozenset(w["path"] for w in listed if "prunable" in w)
+    found: list[Path] = []
+    for path in changed:
+        owner = _owner(path, roots)
+        if owner is not None and owner not in gone and owner not in found:
+            found.append(owner)
+    return found
+
+
+def _header(path: Path) -> dict:
+    """The snapshot header's fields, read from the part above the exchanges region only."""
+    body = split(path.read_bytes())[0].decode("utf-8", "replace")
+    fields = {}
+    for line in body.splitlines():
+        if line.strip() == "<!-- /session-handoff:v1 -->":
+            break
+        key, sep, value = line.partition(":")
+        if sep and key in ("commit", "dirty", "captured"):
+            fields[key] = value.strip()
+    return fields
+
+
+OBJECT_NAME = re.compile(r"^[0-9a-f]{4,64}$")
+
+
+def _head(where) -> str | None:
+    """`where`'s HEAD as a short object name, or None when `rev-parse` failed."""
+    return _git(where, "rev-parse", "--short", "HEAD")
+
+
+def _dirty(where) -> str:
+    """`yes`, `no`, or `unknown` when `git status` failed: a tree nobody read is never clean."""
+    status = _git(where, "status", "--porcelain")
+    return "unknown" if status is None else "yes" if status else "no"
+
+
+@dataclass(frozen=True)
+class Freshness:
+    """BOOTSTRAP's freshness verdict for one worktree, every field already safe to print."""
+    recorded: str
+    head: str
+    ahead: str
+    behind: str
+    dirty_recorded: str
+    dirty_now: str
+    verdict: str
+
+    def line(self) -> str:
+        """The `k=v` fields of `scan`'s `SNAPSHOT` line."""
+        return (f"recorded={self.recorded} head={self.head} ahead={self.ahead} behind={self.behind} "
+                f"dirty-recorded={self.dirty_recorded} dirty-now={self.dirty_now} verdict={self.verdict}")
+
+
+def judge(where: Path, recorded: str, dirty_recorded: str) -> Freshness:
+    """BOOTSTRAP's freshness verdict, taken against `where`'s own HEAD and working tree.
+
+    `recorded` comes from a header anyone can edit, and `rev-list` writes through `--output=<file>`:
+    only a hex object name reaches git, behind `--end-of-options`. Anything else is unreachable."""
+    head = _head(where) or "unknown"
+    dirty_now = _dirty(where)
+    counts = (_git(where, "rev-list", "--count", "--left-right", "--end-of-options", f"{recorded}...HEAD")
+              if OBJECT_NAME.match(recorded) else None)
+    ahead, behind = counts.split() if counts else ("unreachable", "unreachable")
+    current = (counts is not None and ahead == "0" and behind == "0"
+               and dirty_now != "unknown" and dirty_now == dirty_recorded)
+    # A header is anyone's text, and `scan`'s line reaches the session's context: echo only what passed.
+    shown = recorded if OBJECT_NAME.match(recorded) else ("none" if not recorded else "invalid")
+    flag = dirty_recorded or "unknown"
+    flag_shown = flag if flag in ("yes", "no", "unknown") else "invalid"
+    return Freshness(recorded=shown, head=head, ahead=ahead, behind=behind, dirty_recorded=flag_shown,
+                     dirty_now=dirty_now, verdict="CURRENT" if current else "STALE")
 
 
 # ---------------------------------------------------------------- the snapshot
@@ -312,9 +507,11 @@ def _body_write(args, keep_region: bool, verb: str) -> int:
 def cmd_retire(args) -> int:
     """Delete a finished checkout's snapshot, only if it still hashes to what the developer was shown.
 
-    `/phil:done` runs this; it is the only delete that command holds, so it refuses any file not named
-    `.session-handoff.md` rather than serve as a general `rm`. The check and the unlink are two steps, as
-    in `swap`; a writer landing between them loses its write, which a finished checkout should not have.
+    `/phil:done` runs this, and so does a `/phil:stack pop` that empties a push-created snapshot; it is
+    the only delete either holds, so it refuses any file not named `.session-handoff.md` rather than
+    serve as a general `rm`. The check and the unlink are two steps, as in `swap`; a writer landing
+    between them loses its write. A finished checkout should have none, and a pop accepts the same
+    window `carry` does.
     """
     path = Path(args.file)
     if path.name != ".session-handoff.md":
@@ -332,6 +529,90 @@ def cmd_retire(args) -> int:
         print(f"UNREADABLE {path}: {e.strerror}")
         return UNREADABLE
     print(f"RETIRED {args.expect_sha}")
+    return 0
+
+
+def cmd_root(args) -> int:
+    """Where this session's snapshot belongs. First `SHELL <path>`, the shell's worktree, so a caller
+    with no git grant can tell whether the answer is the shell's. Then one of:
+
+    - `ROOT <path>` — the one worktree the session changed, committed in or wrote its snapshot in;
+    - `ROOT <shell> shell` — it did none of those that `root` can see;
+    - `ROOT <shell> unreadable <reason>` — its transcript could not be read, so the shell's worktree is
+      a fallback, not a finding;
+    - one `SEVERAL <path> branch=<name>` per worktree — the caller asks which, and never guesses. The
+      branch is there because `/phil:stack` holds no git grant, and the ask describes each worktree
+      by it; `detached` where none is checked out.
+
+    After either fallback, `HELD <shell>` when the shell's worktree holds a snapshot this session is not
+    known to have read — after `unreadable`, any snapshot there: the fallback is a guess, that snapshot
+    may be another session's, and the caller asks before writing over it.
+
+    Outside every git worktree there is no fallback: `UNREADABLE`, and the caller writes nothing."""
+    shell = _git(os.getcwd(), "rev-parse", "--show-toplevel")
+    if shell is None:
+        raise Unreadable(f"{os.getcwd()} is not inside a git worktree")
+    shell = os.path.realpath(shell)
+    print(f"SHELL {shell}")
+    for line in _root_lines(shell, args.transcript):
+        print(line)
+    return 0
+
+
+def _root_lines(shell: str, transcript: str | None) -> list[str]:
+    """`root`'s lines after `SHELL`."""
+    held = Path(shell) / SNAPSHOT_NAME
+    path = transcript or "this session's transcript"
+    try:
+        listed = worktrees(os.getcwd())
+        path = find_transcript(transcript)
+        changed, read = session_paths(read_records(path))
+    except (OSError, Unreadable) as e:
+        reason = f"{path}: {e.strerror}" if isinstance(e, OSError) else str(e)
+        return [f"ROOT {shell} unreadable {reason}"] + ([f"HELD {shell}"] if held.is_file() else [])
+    found = touched(changed, listed)
+    if not found:
+        unread = held.is_file() and Path(os.path.realpath(held)) not in read
+        return [f"ROOT {shell} shell"] + ([f"HELD {shell}"] if unread else [])
+    if len(found) == 1:
+        return [f"ROOT {found[0]}"]
+    branches = {w["path"]: branch_of(w) for w in listed}
+    return [f"SEVERAL {where} branch={branches[where]}" for where in found]
+
+
+def cmd_stamp(args) -> int:
+    """The header's `commit:` and `dirty:` for `<root>`'s tree — the fingerprint a capture or a creating
+    push stamps. `/phil:stack` holds no git grant, so the fingerprint of any worktree, the shell's
+    included, comes from here."""
+    head = _head(args.root) if os.path.isdir(args.root) else None
+    if head is None:
+        raise Unreadable(f"{args.root} is not a git worktree")
+    print(f"commit: {head}")
+    print(f"dirty: {_dirty(args.root)}")
+    return 0
+
+
+def cmd_scan(args) -> int:
+    """Every other worktree holding a snapshot, one `SNAPSHOT` line each with its verdict against its
+    own tree, or `NONE`. Reads the header only, so no word of any exchange is ever printed."""
+    skip = {Path(os.path.realpath(p)) for p in args.except_}
+    printed = 0
+    for entry in worktrees(os.getcwd()):
+        path = entry["path"] / SNAPSHOT_NAME
+        if "prunable" in entry or entry["path"] in skip or not path.is_file():
+            continue
+        branch = branch_of(entry)
+        try:
+            fields = _header(path)
+        except OSError as e:
+            print(f"SNAPSHOT {entry['path']} branch={branch} verdict=UNREADABLE reason={e.strerror.replace(' ', '-')}")
+            printed += 1
+            continue
+        freshness = judge(entry["path"], fields.get("commit", ""), fields.get("dirty", ""))
+        print(f"SNAPSHOT {entry['path']} branch={branch} {freshness.line()}")
+        printed += 1
+    if not printed:
+        print("NONE")
     return 0
 
 
@@ -360,6 +641,19 @@ def main(argv=None) -> int:
     p = sub.add_parser("head", help="print the file above the region")
     p.add_argument("--file", required=True)
     p.set_defaults(run=cmd_head)
+
+    p = sub.add_parser("root", help="the worktree this session edited or committed in")
+    p.add_argument("--transcript", help="transcript path; default: this session's, from the environment")
+    p.set_defaults(run=cmd_root)
+
+    p = sub.add_parser("stamp", help="the commit: and dirty: header lines for a worktree's tree")
+    p.add_argument("--root", required=True)
+    p.set_defaults(run=cmd_stamp)
+
+    p = sub.add_parser("scan", help="every other worktree holding a snapshot, judged against its own tree")
+    p.add_argument("--except", dest="except_", action="append", default=[], metavar="PATH",
+                   help="a worktree root already read; repeatable")
+    p.set_defaults(run=cmd_scan)
 
     p = sub.add_parser("retire", help="delete the snapshot, if it is still the one the developer was shown")
     p.add_argument("--file", required=True)

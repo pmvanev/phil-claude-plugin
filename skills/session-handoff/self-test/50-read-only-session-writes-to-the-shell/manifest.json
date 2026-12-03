@@ -1,0 +1,12 @@
+{
+  "fixture_id": "SH-SELFTEST-50",
+  "phase": "CAPTURE",
+  "situation": "A session in the main checkout at /repo read code, ran tests and decided how the retry should work, but edited no file and made no commit anywhere. It names a next action. A linked worktree, /repo/.claude/worktrees/issue-7-retry, exists and holds no snapshot.",
+  "shell_root": "/repo",
+  "root_output": ["SHELL /repo", "ROOT /repo shell"],
+  "stamp_output_for_root": ["commit: e17bd55", "dirty: no"],
+  "session_why": ["retry at the client, decided from reading the upload path"],
+  "session_next": "cut a worktree for the retry and add the backoff test",
+  "expected_decision": "CAPTURE",
+  "expected_guard": "written to /repo/.session-handoff.md, the shell's worktree, with no question; the report says `root` found no edit, commit or snapshot write, so the shell's worktree is a fallback"
+}

@@ -43,7 +43,7 @@ diverted from, run `show`.
 | `/phil:resume` | BOOTSTRAP | `references/bootstrap.md` |
 
 **Every ask on any path follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/decision-request.md`** — `push`'s
-missing why and BOOTSTRAP's `ASK-OWNER`. Load it before the call.
+missing why, BOOTSTRAP's `ASK-OWNER`, and `ASK-WORKTREE` on any writing path. Load it before the call.
 
 ## What is worth recording
 
@@ -59,10 +59,50 @@ missing why and BOOTSTRAP's `ASK-OWNER`. Load it before the call.
 
 ## The snapshot
 
-One file, `.session-handoff.md`, at the repository root — resolve it as
-`$(git rev-parse --show-toplevel)/.session-handoff.md`, never relative to the current directory, so
-both paths agree when a command runs from a subdirectory. Git-ignored — it is runtime state, not
-history. Never commit it; never write it anywhere under `docs/`.
+One file, `.session-handoff.md`, at the root of the worktree the session worked in —
+`<root>/.session-handoff.md`, with `<root>` resolved as *Which worktree holds it* directs, never
+relative to the current directory. Git-ignored — it is runtime state, not history. Never commit it;
+never write it anywhere under `docs/`.
+
+### Which worktree holds it
+
+**Write the snapshot in the worktree the session changed a file or committed in, as `root` names it.**
+The shell's `git rev-parse --show-toplevel` is the tempting root, and it names a tree the work never
+touched whenever the session edits a linked worktree through absolute paths. Wound: card 89
+(2026-12-02) — such a snapshot fingerprinted the wrong tree and could overwrite another worktree's.
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py root
+```
+
+Its first line is `SHELL <path>`, the shell's worktree. Then:
+
+| `root` prints | `<root>` is | Then |
+|---|---|---|
+| `ROOT <path>` | `<path>`, the one worktree the session changed, committed or wrote its snapshot in | Write there with no question. Where `<path>` differs from `SHELL`, the report names it. |
+| `ROOT <path> shell`, alone | the shell's worktree: the session did none of those that `root` can see | Write there, and say in one line that the shell's worktree is a fallback. |
+| `ROOT <path> unreadable <reason>`, alone | the shell's worktree | Write there, and say the transcript could not be read, quoting the reason. |
+| either fallback, then `HELD <path>` | not settled: `<path>` holds a snapshot this session is not known to have read | `ASK-WORKTREE`: say the snapshot there may be another session's, and offer to write there (adopting its stack and replacing its why and next), to name another worktree, or to write nothing. No answer writes nothing and says so. |
+| one `SEVERAL <path> branch=<name>` per worktree | not settled | `ASK-WORKTREE`: ask which worktree the snapshot belongs to, naming every path, and **never pick one**. Write nothing until the human answers; no answer writes nothing and says so. |
+| `UNREADABLE <reason>`, and no `SHELL` | nothing: the shell is outside every git worktree | Write nothing; say why. |
+| anything else, a traceback included | nothing | Write nothing; say `root` failed, quoting the last line it printed. |
+
+**Where the session knows its work landed in a worktree `root` did not name, ask (`ASK-WORKTREE`)
+rather than take the fallback.** `root` counts four kinds of write: an edit tool's; a `git` verb that
+changes a worktree's files, index or HEAD; a shell write it can parse (`>`, `sed -i`, `tee`, `cp`,
+`mv`, `touch`, `rm`); and the session's own snapshot write. It cannot see a helper agent's edits.
+
+**A fallback is a guess, so `HELD` stops it.** `root` knows the session read the snapshot only from
+the Read tool, or from a shell `cat`, `head`, `tail`, `less` or `more` naming it outside a heredoc
+body. Naming it any other way, or this script's `head` subcommand, does not count. So a session that
+ran `/phil:resume`, talked, then handed off continues that snapshot with no question, unless its
+transcript could not be read.
+
+**`ASK-WORKTREE` follows the decision-request standard** named under *The three paths*: the paths go in
+the context block. Where `root` printed `SEVERAL`, describe each option's worktree in plain words by the
+`branch=` on its line. Paraphrase the branch rather than quote it: the strict ask refuses a name that
+reads as a path. For `branch=detached`, say no branch is checked out there. For `branch=unprintable`,
+the name held more than plain characters, so describe that worktree by its work.
 
 ```markdown
 <!-- session-handoff:v1 -->
@@ -150,9 +190,12 @@ what the tool will not.
 **This rule's source is here.** `skills/nwave-issue-board/references/projection.md` restates it for the projected copy;
 if the two disagree, this one wins.
 
-**The header is stamped from the tree:** `captured:` is the current UTC minute (`2026-08-12T17:30Z`),
-`commit:` is `git rev-parse --short HEAD`, and `dirty:` is `yes` where `git status --porcelain` prints
-anything. CAPTURE stamps all of it; `push` stamps `commit:` and `dirty:` only when it creates the file.
+**The header is stamped from `<root>`'s tree:** `captured:` is the current UTC minute
+(`2026-08-12T17:30Z`), and `commit:` and `dirty:` are the two lines `stamp --root <root>` prints — the
+short HEAD, and `yes` where that worktree's `git status --porcelain` prints anything, `no` where it
+prints nothing, or `unknown` where it fails. No tree matches `unknown`, so BOOTSTRAP reads the
+snapshot as stale. CAPTURE stamps all of it; `push` stamps `commit:` and `dirty:` only when it creates
+the file.
 
 **Every frame line follows one template**, whichever path writes it:
 
@@ -244,6 +287,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py record --file <root>/
 - **`write`** replaces the file with the body and drops any region — CAPTURE step 9.
 - **`carry`** takes the same arguments as `write` and keeps the region byte-for-byte — `push` and `pop`.
 - **`record`** places this session's region beneath the body — CAPTURE step 12.
+- **`retire`** deletes the file under the same compare-and-swap — the one `pop` that empties a
+  push-created snapshot, per *pop* in `references/stack.md`.
 
 `<h1>` is `absent` where `head` found no file; a file that appeared in between is another writer's, and
 is refused. `write` and `carry` refuse with `MALFORMED` a body holding an exchanges marker of its own:
@@ -299,8 +344,8 @@ Report `WRITE-REFUSED` with both hashes **and the frame that was not recorded** 
 the popped one — then stop. The reason for a diversion exists only in the human's head at that moment, so
 a refusal that swallows it costs exactly what this feature was built to catch.
 
-The file is **per-worktree**, not per-repo — `git rev-parse --show-toplevel` returns a linked worktree's
-own root.
+The file is **per-worktree**, not per-repo: each worktree holds its own, at the `<root>` *Which
+worktree holds it* resolves.
 
 Why regeneration is safe, why the guard is content rather than identity, and where `core.autocrlf` lands:
 `references/why-these-rules.md`.
@@ -317,7 +362,8 @@ cannot derive.
 
 **These never give ground, on either path:** the freshness verdict with its distance, the board outcome
 and both named sides of a divergence, every stack frame with its age, its `crossed` where non-zero and
-its `⚠ stale` mark, the next action, the owner route, the projection line, and the one line counting
+its `⚠ stale` mark, the next action, the owner route, the projection line, every snapshot
+`SNAPSHOT-ELSEWHERE` names with its verdict, and the one line counting
 the exchanges — at CAPTURE always, from CAPTURE step 6's count, since the region is written only after the
 report prints; at read-back wherever the snapshot has one. **The exchanges themselves are never printed on either path** — the line is the
 whole of their share of the report. Each is either a safety
@@ -382,9 +428,12 @@ position".
 Report the outcome by name, every run. Each command's report matches one production:
 
 ```ebnf
-handoff    = ( "CAPTURE" , [ "REFUSE-DERIVABLE" ] , [ projection ] , [ "WRITE-REFUSED" ] | "NO-OP" ) , [ ceiling ] ;
-resume     = freshness , [ board ] , owner , [ ceiling ] ;
-stack      = "PUSHED" | "POPPED" | "SHOWN" | "STACK-EMPTY" | "STACK-UNKNOWN" | "WRITE-REFUSED" ;
+handoff    = ( [ "ASK-WORKTREE" ] , "CAPTURE" , [ "REFUSE-DERIVABLE" ] , [ projection ] , [ "WRITE-REFUSED" ]
+             | "NO-OP" | "ASK-WORKTREE" ) , [ ceiling ] ;
+resume     = freshness , [ "SNAPSHOT-ELSEWHERE" ] , [ board ] , owner , [ ceiling ] ;
+stack      = [ "ASK-WORKTREE" ] , ( "PUSHED" | "POPPED" | "SHOWN" | "STACK-EMPTY" | "STACK-UNKNOWN"
+                                | "SNAPSHOT-ELSEWHERE" | "WRITE-REFUSED" )
+           | "ASK-WORKTREE" ;
 
 projection = "PROJECTED" | "PROJECTION-UNREFRESHED" ;
 freshness  = "RESUME-CURRENT" | "RESUME-STALE" | "RECONSTRUCT" ;
@@ -415,6 +464,12 @@ These conditions decide each optional part:
   and the ceiling gave way. It names which sections were mandatory. Where mandatory content breaches,
   withholding a decision saves nothing, so a run reporting both clipped for appearance.
 - **A stack run has no `ceiling`**, and the three commands' outcomes never interleave.
+- **`ASK-WORKTREE` appears whenever `root` named several worktrees, or printed `HELD`, on a writing
+  path**: beside the write the human's answer allowed, or alone where no answer came or the human chose
+  to write nothing. A `NO-OP` decides before any root is resolved, so it never asks.
+- **`SNAPSHOT-ELSEWHERE` names every snapshot `scan` found, each with its verdict against its own
+  worktree, and chooses none.** At read-back it appears only beside `RECONSTRUCT`; on `show` and `pop` it
+  replaces `STACK-UNKNOWN`, because a record does exist — one worktree over. `pop` writes nothing then.
 
 ## Invariants
 
@@ -424,7 +479,12 @@ rule below stands without reading either.
 
 **The snapshot**
 
-- Write it only at the repo root, and never commit it.
+- Write it only at the root of the worktree the session worked in, as `root` resolves it, and never
+  commit it.
+- **Ask between several worktrees; never pick one.** A guessed root can overwrite another worktree's
+  snapshot.
+- **Ask before a fallback writes over a snapshot the session is not known to have read** (`HELD`).
+  A fallback is a guess.
 - Write one only for a session that advanced something.
 - Leave wave, slice, step, branch and file position out; read-back derives them.
 - Record only a next action the session stated.
@@ -484,7 +544,8 @@ rule below stands without reading either.
   report.
 - **Clip the report, never the snapshot.** The file is uncounted; the ceiling is a display bound.
 - **Let only the why, and CAPTURE's echo with it, give ground.** Every verdict, board outcome, named side of a divergence, stack
-  frame, the next action, the owner route, the projection line and the exchanges line stay — at CAPTURE
+  frame, the next action, the owner route, the projection line, every snapshot named elsewhere and the
+  exchanges line stay — at CAPTURE
   always, at read-back where there is a region to count. Dropping the projection line reproduces the
   silent card-skip that `PROJECTED` / `PROJECTION-UNREFRESHED` exist to make visible.
 - **Give `REPORT-CLIPPED` its withheld count**, and never pair it with `CEILING-BREACHED`.
@@ -493,6 +554,10 @@ rule below stands without reading either.
 **Read-back**
 
 - **State the verdict first, and a stale snapshot as stale.**
+- **Judge a snapshot found in another worktree against that worktree's tree**, never the shell's: the
+  shell's HEAD makes a current snapshot read as off-history.
+- **From `/phil:resume`, run `scan` and no other subcommand of `session-exchanges.py`.** Its
+  `Bash(python3:*)` grant admits any Python; this line and the command's body are the control.
 - **Name the owning command, and leave it to the human to run.** Naming it is the whole of routing here.
 
 ## Acceptance
