@@ -54,12 +54,16 @@ def _subset(predicate, label):
     The trade is that a filter matching nothing passes silently, where a skip at least printed a line.
     `test_every_subset_is_non_empty` closes that: an empty subset is a filter bug, and the one thing
     worse than a noisy skip is a green test over nothing."""
-    matched = [m for m in FIXTURES if predicate(m)]
-    SUBSETS[label] = matched
-    return matched
+    return _register(label, [m for m in FIXTURES if predicate(m)])
 
 
-SUBSETS: dict[str, list[Path]] = {}
+def _register(label, cases):
+    """Record a collection-time case list so `test_every_subset_is_non_empty` guards it."""
+    SUBSETS[label] = cases
+    return cases
+
+
+SUBSETS: dict[str, list] = {}
 
 # Per SKILL.md's `## Decision outcomes`. A capture run reports one of CAPTURE / NO-OP; a read-back
 # reports one freshness verdict, one owner outcome, and — on the two paths with a recorded next
@@ -87,7 +91,8 @@ REPORT_SHAPE = {"REPORT-CLIPPED", "CEILING-BREACHED"}
 
 # Which worktree a snapshot belongs to (card 89, 2026-12-02). `ASK-WORKTREE` stands beside a capture or
 # a stack write, or alone where no answer came; `SNAPSHOT-ELSEWHERE` stands beside `RECONSTRUCT`, or
-# alone on `show`. Neither belongs to one path, so they are their own set.
+# alone on `show` or `pop`. Neither belongs to one path, so they are their own set; the tests after
+# `test_a_read_back_reports_at_most_one_of_each_triple` pin where each may stand.
 WORKTREE = {"ASK-WORKTREE", "SNAPSHOT-ELSEWHERE"}
 
 LIVE = CAPTURE_TERMINAL | FRESHNESS | OWNER | BOARD | ADDITIONAL | STACK | REPORT_SHAPE | WORKTREE
@@ -141,6 +146,43 @@ def test_a_read_back_reports_at_most_one_of_each_triple(manifest):
     for name, triple in (("freshness", FRESHNESS), ("owner", OWNER), ("board", BOARD)):
         overlap = outcomes & triple
         assert len(overlap) <= 1, f"{manifest.parent.name} expects {overlap} from the {name} triple"
+
+
+ELSEWHERE_FIXTURES = _subset(lambda m: "SNAPSHOT-ELSEWHERE" in _outcomes(m), "snapshot-elsewhere")
+
+
+@pytest.mark.parametrize("manifest", ELSEWHERE_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_snapshot_elsewhere_never_stands_beside_a_current_or_stale_verdict(manifest):
+    """`scan` runs only where this worktree holds no snapshot, so the one freshness verdict that can
+    stand beside it is `RECONSTRUCT` (SKILL.md, "At read-back it appears only beside `RECONSTRUCT`")."""
+    freshness = set(_outcomes(manifest)) & FRESHNESS
+    assert freshness <= {"RECONSTRUCT"}, (
+        f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(freshness)}; "
+        f"a snapshot found elsewhere means none was read here"
+    )
+
+
+@pytest.mark.parametrize("manifest", ELSEWHERE_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_snapshot_elsewhere_stands_on_a_read_back_or_a_stack_path(manifest):
+    """On read-back it stands beside `RECONSTRUCT`; on `show` and `pop` it replaces `STACK-UNKNOWN`,
+    beside nothing but stack outcomes. A capture never scans."""
+    others = set(_outcomes(manifest)) - WORKTREE
+    assert "RECONSTRUCT" in others or others <= STACK, (
+        f"{manifest.parent.name} expects SNAPSHOT-ELSEWHERE beside {sorted(others)}, "
+        f"which is neither a reconstructing read-back nor a stack run"
+    )
+
+
+ASK_WORKTREE_FIXTURES = _subset(lambda m: "ASK-WORKTREE" in _outcomes(m), "ask-worktree")
+
+
+@pytest.mark.parametrize("manifest", ASK_WORKTREE_FIXTURES, ids=lambda p: p.parent.name)
+def test_ask_worktree_never_stands_beside_a_read_back_outcome(manifest):
+    """`ASK-WORKTREE` asks on a writing path; a read-back writes nothing, so it never asks."""
+    read_back = set(_outcomes(manifest)) & (FRESHNESS | OWNER | BOARD)
+    assert not read_back, (
+        f"{manifest.parent.name} expects ASK-WORKTREE beside the read-back outcomes {sorted(read_back)}"
+    )
 
 
 BOARD_FIXTURES = _subset(lambda m: bool(set(_outcomes(m)) & BOARD), "board-checking")
@@ -230,38 +272,59 @@ def _stacks(manifest: Path):
         yield (manifest.parent.name + (f"/{key}" if key else ""), header, stack)
 
 
-@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda m: m.parent.name)
-def test_crossed_never_increases_with_depth(manifest: Path):
+def _frame(frame):
+    """(open since, crossed) for a frame that states both, else None."""
+    m = FRAME_RE.search(frame)
+    return (m.group(1), int(m.group(2))) if m and m.group(2).isdigit() else None
+
+
+def _parent_child_pairs(manifest):
+    """(label, depth, parent's crossed, child's crossed) for each adjacent pair that states both."""
+    return [
+        (label, depth, parent[1], child[1])
+        for label, _header, stack in _stacks(manifest)
+        for depth, (parent, child) in enumerate(zip(map(_frame, stack), map(_frame, stack[1:])))
+        if parent and child
+    ]
+
+
+def _frames_predating_capture(manifest):
+    """(label, open since, captured, crossed) for each frame opened before a real `captured:`."""
+    return [
+        (label, frame[0], header.get("captured"), frame[1])
+        for label, header, stack in _stacks(manifest)
+        if header.get("captured") not in (None, "", "never")
+        for frame in map(_frame, stack)
+        if frame and frame[0] < header.get("captured")
+    ]
+
+
+# Filtered at collection, as `_subset` filters fixtures: a test body that looped over every fixture
+# and `continue`d past the ones without a stack passed in silence on all of them.
+PARENT_CHILD_PAIRS = _register(
+    "parent-child frame pairs", [p for m in FIXTURES for p in _parent_child_pairs(m)])
+FRAMES_PREDATING_CAPTURE = _register(
+    "frames predating a capture", [f for m in FIXTURES for f in _frames_predating_capture(m)])
+
+
+@pytest.mark.parametrize("label, depth, parent, child", PARENT_CHILD_PAIRS,
+                         ids=[f"{p[0]}@{p[1]}" for p in PARENT_CHILD_PAIRS])
+def test_crossed_never_increases_with_depth(label, depth, parent, child):
     """`CAPTURE` increments every frame together, so a child cannot outrank its parent."""
-    for label, _header, stack in _stacks(manifest):
-        counts = []
-        for frame in stack:
-            m = FRAME_RE.search(frame)
-            counts.append(int(m.group(2)) if m and m.group(2).isdigit() else None)
-        for i in range(len(counts) - 1):
-            a, b = counts[i], counts[i + 1]
-            assert a is None or b is None or b <= a, (
-                f"{label}: crossed increases with depth {counts} — unreachable: a frame cannot have "
-                f"been present at a capture its parent missed"
-            )
+    assert child <= parent, (
+        f"{label}: crossed rises from {parent} to {child} below depth {depth} — unreachable: a frame "
+        f"cannot have been present at a capture its parent missed"
+    )
 
 
-@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda m: m.parent.name)
-def test_crossed_zero_means_pushed_since_the_last_capture(manifest: Path):
+@pytest.mark.parametrize("label, opened, captured, crossed", FRAMES_PREDATING_CAPTURE,
+                         ids=[f"{f[0]}@{f[1]}" for f in FRAMES_PREDATING_CAPTURE])
+def test_crossed_zero_means_pushed_since_the_last_capture(label, opened, captured, crossed):
     """A frame predating a real `captured:` was in the file at that capture, so it is at least 1."""
-    for label, header, stack in _stacks(manifest):
-        captured = header.get("captured")
-        if not captured or captured == "never":
-            continue
-        for frame in stack:
-            m = FRAME_RE.search(frame)
-            if not m or not m.group(2).isdigit():
-                continue
-            if m.group(1) < captured and int(m.group(2)) == 0:
-                pytest.fail(
-                    f"{label}: frame opened {m.group(1)} reads `crossed 0` under `captured: {captured}` "
-                    f"— it was in the file at that capture, so it cannot be 0"
-                )
+    assert crossed >= 1, (
+        f"{label}: frame opened {opened} reads `crossed {crossed}` under `captured: {captured}` "
+        f"— it was in the file at that capture, so it cannot be 0"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -282,17 +345,19 @@ def test_a_run_never_both_clips_and_breaches(manifest):
     )
 
 
-@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+STACK_FIXTURES = _subset(lambda m: bool(set(_outcomes(m)) & STACK), "stack")
+
+
+@pytest.mark.parametrize("manifest", STACK_FIXTURES, ids=lambda p: p.parent.name)
 def test_a_stack_run_reports_no_ceiling_outcome(manifest):
     """`/phil:stack` has no ceiling, decided 2026-09-09 and recorded in SKILL.md. A stack fixture
     expecting one asserts a regime the skill refuses to have — which is exactly how somebody would
     "fix" the family's two prose regimes without noticing the decision."""
-    outcomes = set(_outcomes(manifest))
-    if outcomes & STACK:
-        assert not (outcomes & REPORT_SHAPE), (
-            f"{manifest.parent.name} is a stack fixture expecting {sorted(outcomes & REPORT_SHAPE)}; "
-            f"the stack path carries no ceiling"
-        )
+    ceiling = set(_outcomes(manifest)) & REPORT_SHAPE
+    assert not ceiling, (
+        f"{manifest.parent.name} is a stack fixture expecting {sorted(ceiling)}; "
+        f"the stack path carries no ceiling"
+    )
 
 
 CEILING_FIXTURES = _subset(lambda m: bool(set(_outcomes(m)) & REPORT_SHAPE), "report-ceiling")
@@ -343,34 +408,43 @@ def test_a_ceiling_fixture_measures_its_own_budget(manifest):
             )
 
 
-@pytest.mark.parametrize("manifest", CEILING_FIXTURES, ids=lambda p: p.parent.name)
-def test_a_ceiling_fixture_arithmetic_forces_its_own_outcome(manifest):
-    """The situation must actually produce the outcome the fixture expects.
+# The situation must actually produce the outcome the fixture expects. A `REPORT-CLIPPED` fixture
+# whose why fits in the remaining budget clips nothing, and a `CEILING-BREACHED` fixture whose mandatory
+# content fits under the bound breaches nothing. Either way the fixture passes by doing the opposite of
+# what it tests, and reads exactly like one that works — the unreachable-state defect the register
+# records about fixture 26. One test per outcome, because they are different behaviours.
+BREACH_FIXTURES = _subset(lambda m: "CEILING-BREACHED" in _outcomes(m), "ceiling-breached")
+CLIP_FIXTURES = _subset(lambda m: "REPORT-CLIPPED" in _outcomes(m), "report-clipped")
 
-    A `REPORT-CLIPPED` fixture whose why fits in the remaining budget clips nothing, and a
-    `CEILING-BREACHED` fixture whose mandatory content fits under the bound breaches nothing. Either
-    way the fixture passes by doing the opposite of what it tests, and reads exactly like one that
-    works — the unreachable-state defect the register records about fixture 26."""
+
+@pytest.mark.parametrize("manifest", BREACH_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_breach_fixture_mandatory_content_exceeds_the_ceiling(manifest):
+    total = json.loads(manifest.read_text())["mandatory_word_cost_measured"]["total"]
+    assert total > CEILING, (
+        f"{manifest.parent.name} expects CEILING-BREACHED but its mandatory content is {total} "
+        f"words, which fits under {CEILING} — nothing would breach"
+    )
+
+
+@pytest.mark.parametrize("manifest", CLIP_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_clip_fixture_mandatory_content_fits_under_the_ceiling(manifest):
+    total = json.loads(manifest.read_text())["mandatory_word_cost_measured"]["total"]
+    assert total <= CEILING, (
+        f"{manifest.parent.name} expects REPORT-CLIPPED but its mandatory content alone is "
+        f"{total} words — that is a breach, not a clip"
+    )
+
+
+@pytest.mark.parametrize("manifest", CLIP_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_clip_fixture_why_overflows_the_room_left(manifest):
     d = json.loads(manifest.read_text())
-    outcomes = set(_outcomes(manifest))
     total = d["mandatory_word_cost_measured"]["total"]
-
-    if "CEILING-BREACHED" in outcomes:
-        assert total > CEILING, (
-            f"{manifest.parent.name} expects CEILING-BREACHED but its mandatory content is {total} "
-            f"words, which fits under {CEILING} — nothing would breach"
-        )
-    if "REPORT-CLIPPED" in outcomes:
-        assert total <= CEILING, (
-            f"{manifest.parent.name} expects REPORT-CLIPPED but its mandatory content alone is "
-            f"{total} words — that is a breach, not a clip"
-        )
-        why = _why_total(d)
-        assert why is not None, f"{manifest.parent.name} expects a clip but states no recorded why length"
-        assert why > CEILING - total, (
-            f"{manifest.parent.name} expects REPORT-CLIPPED but its {why}-word why fits in the "
-            f"{CEILING - total} words left — nothing would be withheld"
-        )
+    why = _why_total(d)
+    assert why is not None, f"{manifest.parent.name} expects a clip but states no recorded why length"
+    assert why > CEILING - total, (
+        f"{manifest.parent.name} expects REPORT-CLIPPED but its {why}-word why fits in the "
+        f"{CEILING - total} words left — nothing would be withheld"
+    )
 
 
 def test_both_ceiling_branches_have_a_fixture():
@@ -379,16 +453,6 @@ def test_both_ceiling_branches_have_a_fixture():
     expected = {o for m in FIXTURES for o in _outcomes(m)}
     assert "REPORT-CLIPPED" in expected, "no fixture covers the clipped report"
     assert "CEILING-BREACHED" in expected, "no fixture covers the mandatory content breaching"
-
-
-@pytest.mark.parametrize("label", sorted(SUBSETS))
-def test_every_subset_is_non_empty(label):
-    """The hazard introduced by replacing skips with filters: a predicate that matches nothing makes
-    every test over it pass without running. A skip at least printed a line; a filter is silent.
-
-    So an empty subset fails here. This is the only assertion in the file that exists to protect the
-    other assertions rather than the fixtures."""
-    assert SUBSETS[label], f"the {label!r} subset matched no fixture — the filter is broken, not the corpus"
 
 
 # The one fixture that states a dirty flag while sitting outside the both-flags rule. Named because
@@ -423,17 +487,46 @@ def _left_right(name):
     return json.loads((SKILL_DIR / "self-test" / name / "manifest.json").read_text())["left_right"]
 
 
-def test_the_distance_tells_ahead_behind_and_diverged_apart():
-    """`git rev-list --count <recorded>..HEAD` succeeds for any commit the object store holds, so it
-    counts from a squash-merged branch and reads 0 for a tree reset behind the snapshot
-    (plugin-dev:skill-reviewer, 2026-11-09). One `--left-right` call separates the cases."""
-    assert _left_right("41-stale-off-heads-history") == [3, 5]
-    assert _left_right("42-stale-behind-the-snapshot") == [3, 0]
-    for name in ("41-stale-off-heads-history", "42-stale-behind-the-snapshot"):
-        d = json.loads((SKILL_DIR / "self-test" / name / "manifest.json").read_text())
-        assert "RESUME-STALE" in _outcomes(SKILL_DIR / "self-test" / name / "manifest.json"), name
-        assert "working tree" in d["expected_guard"], f"{name}: the verdict names the tree state"
-    bootstrap = (SKILL_DIR / "references" / "bootstrap.md").read_text()
-    for phrase in ("rev-list --count --left-right <recorded>...HEAD", "not in HEAD's history",
-                   "behind it (reset or checked out backwards)"):
-        assert phrase in bootstrap, phrase
+# `git rev-list --count <recorded>..HEAD` succeeds for any commit the object store holds, so it counts
+# from a squash-merged branch and reads 0 for a tree reset behind the snapshot
+# (plugin-dev:skill-reviewer, 2026-11-09). One `--left-right` call separates the cases.
+DISTANCE_FIXTURES = ["41-stale-off-heads-history", "42-stale-behind-the-snapshot"]
+
+
+@pytest.mark.parametrize("name, left_right", [
+    ("41-stale-off-heads-history", [3, 5]),
+    ("42-stale-behind-the-snapshot", [3, 0]),
+], ids=["diverged", "behind"])
+def test_the_distance_tells_behind_and_diverged_apart(name, left_right):
+    assert _left_right(name) == left_right
+
+
+@pytest.mark.parametrize("name", DISTANCE_FIXTURES)
+def test_a_distance_fixture_resumes_stale(name):
+    assert "RESUME-STALE" in _outcomes(SKILL_DIR / "self-test" / name / "manifest.json"), name
+
+
+@pytest.mark.parametrize("name", DISTANCE_FIXTURES)
+def test_a_distance_fixture_verdict_names_the_tree_state(name):
+    d = json.loads((SKILL_DIR / "self-test" / name / "manifest.json").read_text())
+    assert "working tree" in d["expected_guard"], f"{name}: the verdict names the tree state"
+
+
+@pytest.mark.parametrize("phrase", [
+    "rev-list --count --left-right <recorded>...HEAD",
+    "not in HEAD's history",
+    "behind it (reset or checked out backwards)",
+])
+def test_bootstrap_teaches_the_left_right_distance(phrase):
+    assert phrase in (SKILL_DIR / "references" / "bootstrap.md").read_text(), phrase
+
+
+# Kept last: it reads SUBSETS at collection, so a subset registered below it would go unguarded.
+@pytest.mark.parametrize("label", sorted(SUBSETS))
+def test_every_subset_is_non_empty(label):
+    """The hazard introduced by replacing skips with filters: a predicate that matches nothing makes
+    every test over it pass without running. A skip at least printed a line; a filter is silent.
+
+    So an empty subset fails here. This is the only assertion in the file that exists to protect the
+    other assertions rather than the fixtures."""
+    assert SUBSETS[label], f"the {label!r} subset matched no fixture — the filter is broken, not the corpus"
