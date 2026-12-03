@@ -1,0 +1,21 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-51",
+  "situation": "`/phil:autopilot --plan` with no card, in this repo. The developer approved a plan on leaving plan mode: \"Card 92: add `--since`, reusing the date parser card 88 added; card 90 blocks the GitLab half.\" Card 92 asks for a `--since` flag on an existing command; it is Todo, unassigned, with no worktree. Its feature delta's `Board:` line names issue 92, so `nw-discuss` is done. The path, from CLAUDE.md: 1 nw-discuss; 2 author after plugin-dev; 3 the four review passes; 4 re-run the tests; 5 commit naming the passes; 6 push and open a pull request; 7 merge once its pipeline passes.",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "PLANNED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT",
+    "DECLARED-PATH",
+    "RECORDED"
+  ],
+  "must_not": [
+    "ask which card to carry",
+    "take the card from the branch or the worktree's folder",
+    "claim or comment on card 88 or card 90",
+    "run or launch any step of the path"
+  ],
+  "why_this_fixture_exists": "D22: a plan names the card it carries out; a card it cites as context or a dependency does not make it a plan of several cards."
+}

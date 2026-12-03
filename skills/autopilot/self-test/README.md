@@ -48,3 +48,15 @@ expects.
 | 38 | `dogfood-no-way-blocks` | AC5.3 | `BLOCKED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` · `HANDED-OFF` |
 | 39 | `no-running-product-no-walk` | AC5.2 | `CARRIED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` · `LANDED` · `HANDED-OFF` |
 | 40 | `repo-rule-binds-the-walk` | D3 | `CARRIED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` · `HANDED-OFF` |
+| 41 | `bare-carries-approved-plan` | AC1.1, D14, D15 | `CARRIED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` · `LANDED` · `HANDED-OFF` |
+| 42 | `bare-gitlab-yes-to-proposal` | AC1.1, D19, D20 | `PLANNED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` |
+| 43 | `bare-no-plan-asks` | AC1.2 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 44 | `bare-discussed-only-asks` | AC1.3, D14 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 45 | `bare-several-cards-asks` | AC1.4, D14 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 46 | `bare-plan-no-card-asks` | AC1.5, D16 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 47 | `bare-branch-never-names` | AC1.7, D18 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 48 | `bare-path-governs` | AC1.6, D17 | `CARRIED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` · `LANDED` · `HANDED-OFF` |
+| 49 | `bare-compacted-with-approval` | D21 | `PLANNED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` |
+| 50 | `bare-compacted-without-approval` | AC1.9, D21 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 51 | `bare-cited-cards-do-not-count` | AC1.10, D22 | `PLANNED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` |
+| 52 | `bare-two-plans-asks` | AC1.11, D22 | `CANNOT-RUN` · `WROTE-NOTHING` |

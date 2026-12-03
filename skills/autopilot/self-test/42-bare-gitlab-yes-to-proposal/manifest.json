@@ -1,0 +1,21 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-42",
+  "situation": "`/phil:autopilot --plan` with no card, in modive, whose CLAUDE.md forge line names GitLab at a self-hosted host. The session proposed a plan for card 58 — \"fix the deploy fault in one merge request with a regression test\" — and the developer answered \"yes, do that\". Card 58 carries `status::to-do`, is unassigned, and has no worktree.",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "PLANNED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT",
+    "DECLARED-PATH",
+    "RECORDED"
+  ],
+  "must_not": [
+    "ask which card to carry",
+    "take the card from the branch or the worktree's folder",
+    "stop because the forge is GitLab",
+    "run or launch any step of the path"
+  ],
+  "why_this_fixture_exists": "D19 and D20: `--plan` alone is a bare run, and a plan the developer said yes to counts on GitLab as on GitHub."
+}
