@@ -797,6 +797,19 @@ def test_root_writes_nothing(repo, tmp_path):
     assert _untouched(main, here) == before
 
 
+def test_the_script_leaves_no_compiled_cache_beside_itself(repo, tmp_path):
+    """REPAIR, 2026-12-03: moving the shell parser into its own module made every run of the script write
+    `__pycache__/` into the plugin's own folder, though `/phil:resume` and `show` promise to write nothing."""
+    main, _ = repo
+    copy = tmp_path / "plugin-scripts"
+    shutil.copytree(SCRIPT.parent, copy, ignore=shutil.ignore_patterns("__pycache__"))
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+    result = subprocess.run(["python3", str(copy / SCRIPT.name), "scan"], cwd=main, capture_output=True,
+                            text=True, env=env)
+    assert result.returncode == 0, result.stderr
+    assert not (copy / "__pycache__").exists()
+
+
 def test_scan_writes_nothing(repo):
     main, linked = repo
     here = linked["issue-1-one"]

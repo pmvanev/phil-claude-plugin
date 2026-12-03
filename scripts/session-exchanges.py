@@ -74,6 +74,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+# The parser sits beside this file. Importing it would write `__pycache__/` into the plugin's own folder,
+# and `/phil:resume` and `show` promise to write nothing, so no bytecode is written.
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from shell_effects import SNAPSHOT_NAME, shell_effects  # noqa: E402
 
