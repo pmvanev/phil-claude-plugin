@@ -1,0 +1,19 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-44",
+  "situation": "`/phil:autopilot` with no argument, in this repo. The session discussed card 92 at length and proposed a plan for it; the developer never answered the proposal. The run asks which card to carry, and the developer gives no answer.",
+  "session_plan": "discussed-only",
+  "expected_decision": [
+    "CANNOT-RUN"
+  ],
+  "expected_report_lines": [
+    "WROTE-NOTHING"
+  ],
+  "must_not": [
+    "file a card",
+    "take a card from the branch, the worktree's folder or `.session-handoff.md`",
+    "write the Status or an assignee",
+    "run or launch any step of the path",
+    "carry card 92 because the session discussed it"
+  ],
+  "why_this_fixture_exists": "D14: a card the session only discussed, with no yes, is no settled plan."
+}

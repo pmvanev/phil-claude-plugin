@@ -2,8 +2,10 @@
 name: autopilot
 description: >-
   This skill should be used when the user runs /phil:autopilot, or asks to "carry card N hands-off",
-  "run card N on autopilot", "autopilot card N" or "take this card through the build path", on GitHub
-  or GitLab. It claims the card, reads and records the repo's build path, runs each step, and lands the
+  "run card N on autopilot", "autopilot card N", "take this card through the build path" or "autopilot
+  the plan we just agreed", on GitHub or GitLab. Run with no card, it carries the one card of a plan
+  the developer approved in the session, and asks which card where the session settled none. It
+  claims the card, reads and records the repo's build path, runs each step, and lands the
   work — push, pull or merge request, merge on a green pipeline — deciding questions by rule or
   recommendation and stopping only for a blocker, which it hands off. --plan stops before the first
   step. Not for choosing a card, and never for calling one done.
@@ -24,8 +26,27 @@ would follow — print the path and write nothing.
 
 - **The argument** — a number, an issue URL, a title or a few words, then optionally `--plan`. Words
   after a card number or URL answer a standing blocker; with no blocker standing, the run says it
-  ignored them. With no card, ask which to carry; never infer it from the branch. No answer is
-  `CANNOT-RUN`.
+  ignored them. With no card, take the session's plan, below; with none, ask which card to carry. No
+  answer is `CANNOT-RUN`.
+- **The session's plan** — read only when the argument names no card; `--plan` alone names none.
+  - **Settled** means the developer approved the plan, on leaving plan mode or with a yes to it, and
+    the plan names exactly one card: the card it carries out. A card it only cites, as context or a
+    dependency, does not count. Where the session approved several plans, take the latest; where an
+    earlier approved plan names a different card, ask.
+  - **Read it from this session's context.** After compaction, read the summary, and count it only
+    where it records both the card and the approval.
+  - **Ask which card where nothing settled one**: a card the session only discussed, a plan it
+    proposed and the developer never approved, a plan naming several cards or none, or a summary that
+    dropped the approval. List above the question any cards
+    the plan named, and file none.
+  - **Take the card from the argument or the settled plan only**; the branch, the worktree's folder,
+    and `.session-handoff.md` name none.
+  - **Print `FROM SESSION: issue <n> — <how>:`**, with `<how>` one of `the plan you approved on
+    leaving plan mode`, `the plan you said yes to`, or `the plan the compacted summary records you
+    approved`. Quote the plan and the approval, and hand the card to RESOLVE as though the argument
+    had named it.
+  - **Keep the path's steps and authorized writes as PATH reads them**; the plan guides only the step
+    it covers.
 - **The repo, the board constants and the developer** — as `/phil:start`'s *Inputs* section reads them.
   Pass `-R <owner/repo>` on every `gh issue` call, and pass the owner and repo as variables to every
   `gh api graphql` query, which takes no `-R`. With no forge line, name `/phil:board-setup`:
@@ -37,8 +58,8 @@ would follow — print the path and write nothing.
 ## Asking
 
 **Every ask this skill puts follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/decision-request.md`.** Load it
-before the first ask. The asks come before the run: the no-argument ask above and every ask
-`/phil:start`'s steps put — which of several cards, narrower words, going on past a card in Done or
+before the first ask. The asks come before the run: the which-card ask above, put only where the
+session settled no plan, and every ask `/phil:start`'s steps put — which of several cards, narrower words, going on past a card in Done or
 Blocked, someone else's card or a session in another worktree, which of several worktrees, entering a
 locked one, and, on GitLab, which label is In Progress. Once RUN begins, nothing asks: RUN's rules
 decide each question.
@@ -52,9 +73,12 @@ the build path replaces the route. Where start's text sends the run to DESCRIBE 
 with a terminal outcome before the claim, end it there. In the `EnterWorktree` call's reasoning, say the
 developer typed `/phil:autopilot`, which asks for the card's worktree.
 
-Three changes:
+Four changes:
 
-- **No match** — say no open card matches, quoting the argument, and offer no filing: a new card is a
+- **A bare run's card** — where the session's plan settled the card, give start that card's number
+  as its argument, so start puts no which-card ask.
+- **No match** — say no open card matches, quoting the argument or the card the session's plan
+  named, and offer no filing: a new card is a
   write the path does not name. `NO-MATCH`.
 - **A card underway** — report `UNDERWAY` and print start's worktree line without its `next:` clause.
   Where start entered the card's worktree, the session is there; where it cut nothing — an open pull
@@ -125,8 +149,8 @@ described on the card. Every run that reaches RUN prints its report, then hands 
 
 ## REPORT
 
-Print `/phil:start`'s CARD, claim and worktree lines; the PATH lines as the comment holds them; the
-AUTHORIZED line; one line per step run, with its decisions counted; then where the run stopped and the
+Repeat the FROM SESSION line *Inputs* printed, where the session's plan named the card; `/phil:start`'s CARD, claim and
+worktree lines; the PATH lines as the comment holds them; the AUTHORIZED line; one line per step run, with its decisions counted; then where the run stopped and the
 next step. Print it before the handoff, which is the run's last act. Record lines:
 
 ```
@@ -158,8 +182,8 @@ Report exactly one terminal outcome, every run: `PLANNED` · `CARRIED` · `BLOCK
 - **`STOPPED`** — the developer stopped at one of `/phil:start`'s asks.
 - **`NO-MATCH`** — the argument named no open card in this repo; nothing was filed.
 - **`REFUSED-CLOSED`** — the card is closed.
-- **`CANNOT-RUN`** — the run could not begin: no argument and no answer, no forge line, no signed-in
-  account, or a failed read before the claim.
+- **`CANNOT-RUN`** — the run could not begin: no card, no settled plan, and no answer to the ask; no
+  forge line; no signed-in account; or a failed read before the claim.
 
 Report these alongside, each only when it fires:
 
@@ -187,10 +211,14 @@ Report these alongside, each only when it fires:
 - **Leave done to the developer**: run no `/phil:done`, close no card, authorize no close.
 - **Send only `query` documents through `gh api graphql`, and only GETs through `glab api`.**
 - **Answer no question as the developer**: the run calls no question tool once RUN begins, and records
-  as the developer's only their own answer to a blocker, quoted.
+  as the developer's only their own words, quoted: an answer to a blocker, or their approval of the
+  session's plan.
 - **Quote the repo's lines in their own words**, and print no step without its line.
 - **Authorize only what a step names.**
 - **Leave a closed card for the developer to reopen, and every assignee in place.**
+- **Take a bare run's card only from a plan the developer approved in this session**, naming exactly
+  one card, or from the developer's answer to the which-card ask; never from the branch, the
+  worktree's folder, or `.session-handoff.md`.
 
 ## Self-test
 
