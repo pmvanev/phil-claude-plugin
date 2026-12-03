@@ -233,11 +233,10 @@ def _git(cwd, *args) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-def worktrees(cwd, prunable: bool = False) -> list[dict]:
-    """Every worktree `git worktree list --porcelain` names, main first, without the `prunable` ones
-    unless asked.
+def worktrees(cwd) -> list[dict]:
+    """Every worktree `git worktree list --porcelain` names, main first, `prunable` ones included.
 
-    A `prunable` entry has lost its folder and holds nothing. `root` still asks for them, because a
+    A `prunable` entry has lost its folder and holds nothing. `root` still reads them, because a
     linked worktree nests inside the main checkout: an edit under a deleted one must map to nothing,
     never fall through to the main checkout around it."""
     listed = _git(cwd, "worktree", "list", "--porcelain")
@@ -249,7 +248,7 @@ def worktrees(cwd, prunable: bool = False) -> list[dict]:
         for line in block.splitlines():
             key, _, value = line.partition(" ")
             entry[key] = value
-        if "worktree" in entry and "bare" not in entry and (prunable or "prunable" not in entry):
+        if "worktree" in entry and "bare" not in entry:
             entry["path"] = Path(os.path.realpath(entry["worktree"]))
             found.append(entry)
     return found
@@ -539,7 +538,7 @@ def _root_lines(shell: str, transcript: str | None) -> list[str]:
     held = Path(shell) / SNAPSHOT_NAME
     path = transcript or "this session's transcript"
     try:
-        listed = worktrees(os.getcwd(), prunable=True)
+        listed = worktrees(os.getcwd())
         path = find_transcript(transcript)
         changed, read = session_paths(read_records(path))
     except (OSError, Unreadable) as e:
@@ -574,7 +573,7 @@ def cmd_scan(args) -> int:
     printed = 0
     for entry in worktrees(os.getcwd()):
         path = entry["path"] / SNAPSHOT_NAME
-        if entry["path"] in skip or not path.is_file():
+        if "prunable" in entry or entry["path"] in skip or not path.is_file():
             continue
         branch = branch_of(entry)
         try:
