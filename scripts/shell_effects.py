@@ -26,6 +26,11 @@ SED_SCRIPT_FLAG = re.compile(r"^-[A-Za-z]*[ef].")  # `-es/a/b/`, `-nes/a/b/`: th
 HEREDOC = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 
 
+def _resolve(base: str, path: str) -> str:
+    """`path` as the shell resolves it from `base`, `~` expanded."""
+    return os.path.join(base, os.path.expanduser(path))
+
+
 def _without_heredocs(command: str) -> str:
     """`command` with every heredoc body cut out: a body is text, and a line such as `> note` or
     `git commit failed` in it is no command."""
@@ -88,10 +93,10 @@ def _git_changes(args: list[str], here: str) -> list[str]:
     while i < len(args) and args[i].startswith("-"):
         flag = args[i]
         if flag in ("-C", "--work-tree") and i + 1 < len(args):
-            where = os.path.join(where, os.path.expanduser(args[i + 1]))
+            where = _resolve(where, args[i + 1])
             i += 2
         elif flag.startswith("--work-tree="):
-            where = os.path.join(where, os.path.expanduser(flag.split("=", 1)[1]))
+            where = _resolve(where, flag.split("=", 1)[1])
             i += 1
         else:
             i += 2 if flag in ("-c", "--git-dir", "--namespace") else 1
@@ -156,30 +161,26 @@ def shell_effects(command: str, cwd: str) -> tuple[list[str], list[str]]:
     Heredoc bodies are cut first. A command it cannot parse marks nothing, and `root` then asks before
     writing over a snapshot the session is not known to have read."""
     changed, read, here = [], [], cwd
-
-    def at(path):
-        return os.path.join(here, os.path.expanduser(path))
-
     for segment in _segments(_without_heredocs(command)):
         targets, words = _redirects(_words(segment))
-        changed += [at(t) for t in targets]
+        changed += [_resolve(here, t) for t in targets]
         if not words:
             continue
         name, args = os.path.basename(words[0]), words[1:]
         if name in READERS:
-            read += [at(w) for w in args if w.endswith(SNAPSHOT_NAME)]
+            read += [_resolve(here, w) for w in args if w.endswith(SNAPSHOT_NAME)]
         if name == "cd" and args:
-            here = at(args[0])
+            here = _resolve(here, args[0])
         elif name == "git":
             changed += _git_changes(args, here)
         elif name == "sed" and any(a.startswith("-i") or a.startswith("--in-place") for a in args):
-            changed += [at(f) for f in _sed_targets(args)]
+            changed += [_resolve(here, f) for f in _sed_targets(args)]
         elif name in WRITERS:
             files = _positionals(args)
-            changed += [at(f) for f in (files if WRITERS[name] == "all" else files[-1:])]
+            changed += [_resolve(here, f) for f in (files if WRITERS[name] == "all" else files[-1:])]
         script = next((i for i, w in enumerate(words) if w.endswith("session-exchanges.py")), None)
         if script is not None and script + 1 < len(words) and words[script + 1] in SNAPSHOT_WRITES:
             target = _file_option(words[script + 2:])
             if target:
-                changed.append(at(target))
+                changed.append(_resolve(here, target))
     return changed, read
