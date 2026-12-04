@@ -95,7 +95,16 @@ REPORT_SHAPE = {"REPORT-CLIPPED", "CEILING-BREACHED"}
 # `test_a_read_back_reports_at_most_one_of_each_triple` pin where each may stand.
 WORKTREE = {"ASK-WORKTREE", "SNAPSHOT-ELSEWHERE"}
 
-LIVE = CAPTURE_TERMINAL | FRESHNESS | OWNER | BOARD | ADDITIONAL | STACK | REPORT_SHAPE | WORKTREE
+# Resuming by card (card 128, 2026-12-04). `/phil:resume <card>` reports exactly one LOCATE outcome
+# before its freshness verdict, and a run with no argument reports none. A CARD outcome says whose work
+# a snapshot read outside the named card's worktree is, derived from the folder and branch names: the
+# snapshot records no card (slice 03, deliberately unbuilt).
+LOCATE = {"CARD-WORKTREE", "NO-CARD-WORKTREE", "CARD-WORKTREE-DECLINED", "CARD-WORKTREE-REFUSED",
+          "ARGUMENT-UNUSED"}
+CARD = {"SNAPSHOT-OTHER-CARD", "SNAPSHOT-CARD-UNKNOWN"}
+
+LIVE = (CAPTURE_TERMINAL | FRESHNESS | OWNER | BOARD | ADDITIONAL | STACK | REPORT_SHAPE | WORKTREE
+        | LOCATE | CARD)
 KNOWN = LIVE | UNBUILT
 
 
@@ -149,11 +158,12 @@ def test_expected_decision_names_only_known_outcomes(manifest):
 
 @pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
 def test_a_read_back_reports_at_most_one_of_each_triple(manifest):
-    """The exactly-one-of rule SKILL.md states. Two from one triple is a self-contradicting fixture."""
-    outcomes = set(_outcomes(manifest))
-    for name, triple in (("freshness", FRESHNESS), ("owner", OWNER), ("board", BOARD)):
-        overlap = outcomes & triple
-        assert len(overlap) <= 1, f"{manifest.parent.name} expects {overlap} from the {name} triple"
+    """The exactly-one-of rule SKILL.md states. Two from one triple in one run is a self-contradicting
+    fixture; two runs may end differently, as a yes and a no do (fixtures 57 and 60). Judged per run."""
+    for run in _runs(manifest):
+        for name, triple in (("freshness", FRESHNESS), ("owner", OWNER), ("board", BOARD)):
+            overlap = run & triple
+            assert len(overlap) <= 1, f"{manifest.parent.name} expects {overlap} from the {name} triple"
 
 
 ELSEWHERE_FIXTURES = _subset(lambda m: "SNAPSHOT-ELSEWHERE" in _outcomes(m), "snapshot-elsewhere")
@@ -498,12 +508,16 @@ def test_the_fixtures_outside_the_both_flags_rule_are_a_known_set():
     guessed names and failed on the real one, which is the check doing its job on its own author.
 
     Retrofitting 04 would edit inputs pinning another slice's behaviour, so it stays a known gap. If a
-    NEW fixture starts comparing fingerprints outside the rule, this fails and someone decides."""
+    NEW fixture starts comparing fingerprints outside the rule, this fails and someone decides.
+
+    A fixture stating both flags keeps the rule wherever it sits, so only one stating a single flag
+    counts: fixtures 55-65 (card 128) compare fingerprints outside the board set and state both."""
     exempt = {m.parent.name for m in FIXTURES} - {m.parent.name for m in BOARD_FIXTURES}
-    carries_a_flag = {
-        name for name in exempt
-        if "working_tree_dirty" in (SKILL_DIR / "self-test" / name / "manifest.json").read_text()
-    }
+    carries_a_flag = set()
+    for name in exempt:
+        d = json.loads((SKILL_DIR / "self-test" / name / "manifest.json").read_text())
+        if ("working_tree_dirty" in d) != ("working_tree_dirty_at_capture" in d):
+            carries_a_flag.add(name)
     assert carries_a_flag == EXEMPT_FROM_BOTH_FLAGS, (
         f"the set of fixtures comparing fingerprints outside the both-flags rule changed: "
         f"expected {sorted(EXEMPT_FROM_BOTH_FLAGS)}, found {sorted(carries_a_flag)}")
@@ -546,6 +560,79 @@ def test_a_distance_fixture_verdict_names_the_tree_state(name):
 ])
 def test_bootstrap_teaches_the_left_right_distance(phrase):
     assert phrase in (SKILL_DIR / "references" / "bootstrap.md").read_text(), phrase
+
+
+LOCATE_FIXTURES = _subset(lambda m: bool(set(_outcomes(m)) & LOCATE), "resume-by-card")
+
+
+@pytest.mark.parametrize("token", sorted(LOCATE | CARD))
+def test_every_resume_by_card_outcome_has_a_fixture(token):
+    """Each outcome of resuming by card is a promise in the feature's DISCUSS (card 128); one with no
+    fixture is a promise nothing holds the prose to."""
+    assert any(token in _outcomes(m) for m in FIXTURES), f"no fixture expects {token}"
+
+
+@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+def test_a_locate_outcome_appears_exactly_when_a_card_was_named(manifest):
+    """`/phil:resume <card>` reports one LOCATE outcome every run; with no argument it behaves as it did
+    before card 128 and reports none. Judged per run."""
+    named = "card_argument" in json.loads(manifest.read_text())
+    for run in _runs(manifest):
+        locate = run & LOCATE
+        if named:
+            assert len(locate) == 1, f"{manifest.parent.name} names a card but a run reports {sorted(locate)}"
+        else:
+            assert not locate, f"{manifest.parent.name} names no card but expects {sorted(locate)}"
+
+
+@pytest.mark.parametrize("manifest", LOCATE_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_card_outcome_stands_only_beside_a_snapshot_read_outside_the_cards_worktree(manifest):
+    """A snapshot in the named card's own worktree is that card's by its folder name, so it gets no
+    card line; `ARGUMENT-UNUSED` names no card to compare; `RECONSTRUCT` read no snapshot."""
+    for run in _runs(manifest):
+        if run & CARD:
+            assert len(run & CARD) == 1, f"{manifest.parent.name} expects {sorted(run & CARD)} in one run"
+            assert run & {"RESUME-CURRENT", "RESUME-STALE"}, \
+                f"{manifest.parent.name} expects a card outcome where no snapshot was read"
+            assert run & {"NO-CARD-WORKTREE", "CARD-WORKTREE-DECLINED", "CARD-WORKTREE-REFUSED"}, \
+                f"{manifest.parent.name} expects a card outcome beside {sorted(run & LOCATE)}"
+
+
+@pytest.mark.parametrize("manifest", LOCATE_FIXTURES, ids=lambda p: p.parent.name)
+def test_a_resume_by_card_fixture_supplies_the_worktree_list(manifest):
+    """The match is by folder name in `git worktree list --porcelain` (D1); a fixture that omits the
+    list asserts an outcome drawn from nothing. `ARGUMENT-UNUSED` reads no list, and is exempt."""
+    d = json.loads(manifest.read_text())
+    assert "shell_root" in d, f"{manifest.parent.name} names a card but supplies no shell_root"
+    if all("ARGUMENT-UNUSED" in run for run in _runs(manifest)):
+        return
+    assert "worktree_list" in d, f"{manifest.parent.name} names a card but supplies no worktree_list"
+
+
+@pytest.mark.parametrize("phrase", [
+    "## 0. Given an argument: find the card's worktree first",
+    "## 1–4. The freshness verdict",
+    "## 4b. Whose work the snapshot is",
+    "`AskUserQuestion`",
+    "`issue-<n>-`",
+    "git worktree list --porcelain",
+    "EnterWorktree",
+    "`locked`",
+    "`prunable`",
+    "`worktree-issue-<m>-`",
+])
+def test_bootstrap_teaches_resuming_by_card(phrase):
+    assert phrase in (SKILL_DIR / "references" / "bootstrap.md").read_text(), phrase
+
+
+@pytest.mark.parametrize("phrase", [
+    "argument-hint:",
+    "EnterWorktree",
+    "Bash(git worktree list:*)",
+])
+def test_resume_command_grants_the_move(phrase):
+    command = SKILL_DIR.parent.parent / "commands" / "resume.md"
+    assert phrase in command.read_text().split("\n---", 1)[0], phrase
 
 
 # Kept last: it reads SUBSETS at collection, so a subset registered below it would go unguarded.

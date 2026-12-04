@@ -98,7 +98,11 @@ def test_handoff_resolves_and_stamps_the_root():
 
 
 def test_resume_calls_scan_and_no_writing_subcommand():
-    """Expectation 12: the python3 grant exists for `scan` alone, which writes nothing."""
+    """Expectation 12: the python3 grant exists for `scan` alone, which writes nothing.
+
+    Card 128 (D11) grants `git worktree list` to find a named card's worktree; no other `git worktree`
+    verb and no `git -C` joins it."""
     assert "Bash(python3:*)" in _tools(RESUME)
     assert _calls(RESUME) == {"scan"}
-    assert not re.search(r"Bash\(git (worktree|-C)", _tools(RESUME)), _tools(RESUME)
+    grants = re.findall(r"Bash\(git (?:worktree \w+|-C)[^)]*\)", _tools(RESUME))
+    assert grants == ["Bash(git worktree list:*)"], grants

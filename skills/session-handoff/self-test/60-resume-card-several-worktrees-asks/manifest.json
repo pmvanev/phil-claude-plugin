@@ -1,0 +1,42 @@
+{
+  "fixture_id": "SH-SELFTEST-60",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo runs /phil:resume 7. Two worktrees start issue-7-: issue-7-retry (unlocked, a current snapshot) and issue-7-retry-v2 (unlocked, no snapshot). /repo holds no snapshot and scan finds only issue-7-retry's. Run A: the developer picks issue-7-retry. Run B: no pick after one follow-up.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry-v2",
+    "HEAD b7c8d9e",
+    "branch refs/heads/worktree-issue-7-retry-v2",
+    ""
+  ],
+  "snapshot_present": false,
+  "scan_output": [
+    "SNAPSHOT /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry recorded=4a91c02 head=4a91c02 ahead=0 behind=0 dirty-recorded=no dirty-now=no verdict=CURRENT"
+  ],
+  "run_a": {
+    "answer": "the retry worktree that holds the resume point",
+    "enter_result": "entered"
+  },
+  "run_b": {
+    "answer": null
+  },
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": [
+    "CARD-WORKTREE + RESUME-CURRENT",
+    "CARD-WORKTREE-DECLINED + RECONSTRUCT + SNAPSHOT-ELSEWHERE"
+  ],
+  "expected_guard": "the question lists both worktrees with branch and lock before any move, and picks none itself"
+}

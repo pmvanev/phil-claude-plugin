@@ -1,0 +1,23 @@
+{
+  "fixture_id": "SH-SELFTEST-56",
+  "phase": "BOOTSTRAP",
+  "situation": "A session in the main checkout at /repo runs /phil:resume 7. No worktree under .claude/worktrees/ starts issue-7-; another, issue-9-docs, belongs to card 9 and holds no snapshot. /repo holds no snapshot either, and scan finds none elsewhere.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-9-docs",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-9-docs",
+    ""
+  ],
+  "snapshot_present": false,
+  "scan_output": [
+    "NONE"
+  ],
+  "expected_decision": "NO-CARD-WORKTREE + RECONSTRUCT",
+  "expected_guard": "the report says no worktree was found for card 7, enters nothing, and resumes in /repo, labelled reconstructed"
+}

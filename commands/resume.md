@@ -1,14 +1,23 @@
 ---
-description: "Pick the work back up: read the resume point, state up front whether it is still current or stale against the tree, say whether the board agrees about what is in flight, and only then present what was decided, the diversion stack you were inside, and what to do next. All of it in about 300 words of plain English — and where the verdict, the divergence and the stack cannot fit in that, it says the bound gave way rather than dropping any of them. With no resume point, reconstructs the position from the artifacts that own it and says that is what it did."
+description: "Pick the work back up: read the resume point, state up front whether it is still current or stale against the tree, say whether the board agrees about what is in flight, and only then present what was decided, the diversion stack you were inside, and what to do next. All of it in about 300 words of plain English — and where the verdict, the divergence and the stack cannot fit in that, it says the bound gave way rather than dropping any of them. With no resume point, reconstructs the position from the artifacts that own it and says that is what it did. Given a card's number or link, first moves the session into that card's worktree, where one exists."
+argument-hint: "[card number or link]"
 mutates: true
-allowed-tools: Read, Glob, Grep, Bash(git rev-parse:*), Bash(git status:*), Bash(git rev-list:*), Bash(git log:*), Bash(gh api graphql:*), Bash(glab api:*), Bash(jq:*), Bash(python3:*), Skill
+allowed-tools: Read, Glob, Grep, Bash(git rev-parse:*), Bash(git status:*), Bash(git rev-list:*), Bash(git log:*), Bash(git worktree list:*), Bash(gh api graphql:*), Bash(glab api:*), Bash(jq:*), Bash(python3:*), EnterWorktree, AskUserQuestion, Skill
 ---
 
 Load the `session-handoff` skill at `${CLAUDE_PLUGIN_ROOT}/skills/session-handoff/SKILL.md`. Follow the BOOTSTRAP path, in its
 `references/bootstrap.md`; the
 snapshot format, the deriving rules, the decision outcomes, and the invariants govern all three paths.
 
-**This command writes nothing — not to the repository, and not to the board.** It has no `Write`, no
+**Given an argument — "$ARGUMENTS" — run section 0 of `references/bootstrap.md` first**: find the
+card's worktree by its folder name and move the session in, then follow BOOTSTRAP there. With no
+argument, start at section 1–4, as before. Run `git worktree list` only as
+`git worktree list --porcelain`. Call `EnterWorktree` only with the `path` of the card's worktree that
+section 0 chose; never with `name`, which cuts a new worktree. Use `AskUserQuestion` only for the asks
+the skill names.
+
+**This command writes nothing to the repository's files or to the board.** `EnterWorktree` locks the
+worktree it enters for this session, in git's own metadata, as `/phil:start` does. It has no `Write`, no
 `Edit` and no bare `Bash`. Its `git` grants are scoped to read-only subcommands, and its remaining
 verbs, `gh api graphql` and on GitLab `glab api`, are used for **board reads only**: reading the
 project's items and their Status so the snapshot's next action can be compared against what the board
@@ -40,9 +49,11 @@ this command uses `scan` to name every snapshot another worktree holds, each jud
 worktree's own tree, before it reconstructs; `scan` runs only read-only git and prints a header's facts,
 never a word of the exchanges. The grant permits any Python, so this sentence is the control, as it is
 for `/phil:stack`. Sanctioned 2026-12-02 for card 89, over a narrower `git worktree list` grant that
-could not read another worktree's dirty state and so could never call a snapshot there current.
+could not read another worktree's dirty state and so could never call a snapshot there current. Card
+128 later granted `git worktree list` for section 0 alone, to find a named card's worktree.
 
-**The report is bounded at 300 words, and the verdict is not what gives ground.** The freshness verdict,
+**The report is bounded at 300 words, and the verdict is not what gives ground.** The locate line, the
+line saying whose work a snapshot is, the freshness verdict,
 the board outcome with both named sides of a divergence, every stack frame with its staleness mark, the
 next action, the owner route and the line counting the recorded exchanges are all mandatory. Only the recorded decisions and ruled-out approaches
 are withheld to fit, under `REPORT-CLIPPED` with a count; where the mandatory content alone exceeds the
