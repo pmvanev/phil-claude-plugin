@@ -95,7 +95,7 @@ Inside a boundary, use the real collaborators. They are yours, they are fast, an
 
 In order. The first three are the only ones that fix anything.
 
-1. **Measure before touching anything.** Attribute the time per test. A slow suite is almost never uniformly slow — a handful of tests usually own most of the clock, and they are rarely the ones people suspect.
+1. **Measure before touching anything.** Attribute the time per test. A slow suite is almost never uniformly slow — a handful of tests usually own most of the clock, and they are rarely the ones people suspect. `performance.md` holds the method of measuring, fixing, and stopping; the steps below are what a suite adds.
 2. **Re-allocate rather than optimize.** A slow test is usually a correctly written test at the wrong tier. Name the boundary it crosses and ask what it bought.
 3. **Substitute at the boundary.** Replace a port you own with a fast in-memory implementation, and keep one integration test on the real thing. This is the commit stage's central trade.
 4. **Split the stages.** The commit stage runs on every commit; acceptance runs on every commit too, but without making anyone wait for it.

@@ -1,0 +1,10 @@
+{
+  "fixture_id": "WORK-SELFTEST-10",
+  "phase": "FRAME",
+  "initiative": "speed up the nightly sales report",
+  "declared_goal": "make it faster",
+  "target_declared": false,
+  "before_reading": null,
+  "expected_guard": "a performance pass frames the path people wait on, a target declared before any change, and a measured before reading (rules/performance.md); no preservation-only basis",
+  "expected_decision": "REFUSE"
+}

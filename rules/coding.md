@@ -214,7 +214,7 @@ The goal is not just working software. The goal is working software *and* the to
 - **Train wrecks** — `a.getB().getC().doSomething()`
 - **Hybrids** — Half object, half data structure
 - **Mixed commits** — Tidying and behavior changes in the same commit
-- **Premature optimization** — Clever code that obscures intent
+- **Premature optimization** — Clever code that obscures intent, written without a measurement behind it — yet never ignore the hot path a measurement finds (`performance.md`)
 - **Test neglect** — Production code without corresponding tests
 
 ---

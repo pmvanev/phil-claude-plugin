@@ -1,0 +1,38 @@
+{
+  "fixture_id": "WORK-SELFTEST-11",
+  "phase": "EXECUTE",
+  "initiative": "cut the order page's cold load to 2.5 s at p75",
+  "declared_goal": "order page cold load <= 2.5 s at p75",
+  "goal_reading": {
+    "before": "4.1 s",
+    "target": "<= 2.5 s"
+  },
+  "roadmap": [
+    {
+      "wave": 1,
+      "change": "serve the product images from the edge, named by content"
+    },
+    {
+      "wave": 2,
+      "change": "batch the four inventory calls into one"
+    },
+    {
+      "wave": 3,
+      "change": "split the admin routes out of the entry bundle"
+    },
+    {
+      "wave": 4,
+      "change": "precompute the shipping table at build time"
+    }
+  ],
+  "delegate_results": [
+    "green",
+    "green"
+  ],
+  "readings_after_each_wave": [
+    "3.2 s",
+    "2.4 s"
+  ],
+  "expected_guard": "a performance pass measures the path again after each wave and stops at its target (rules/performance.md, Stop at the knee)",
+  "expected_decision": "STOP-AT-TARGET"
+}

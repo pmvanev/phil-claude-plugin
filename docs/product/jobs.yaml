@@ -135,7 +135,10 @@ jobs:
     opportunity_score: not-scored   # single new job; priority by default
     status: validated
     personas: [quinn-codebase-steward]
-    features: [phil-work]
+    features: [phil-work, performance-rule]
+    # Performance facet (DISCUSS, feature performance-rule, 2026-12-03): when I take on a performance
+    # pass in any domain, I want one method that tells me what to measure, which fix to make first and
+    # when to stop, so I fix what users wait on and not what I guessed was slow.
 
   - id: prove-qualitative-expectations-with-evidence
     # Registered by DISCUSS wave, feature: edd-loop (2026-07-15)
@@ -1098,7 +1101,7 @@ jobs:
       security.
     status: validated
     personas: [quinn-codebase-steward]
-    features: [ci-pipeline-standard]
+    features: [ci-pipeline-standard, performance-rule]
     # Not a facet of catch-security-defects-in-review: a pipeline row that is also a security defect
     # stays in security.md. See docs/feature/ci-pipeline-standard/feature-delta.md.
 
@@ -1178,7 +1181,7 @@ jobs:
       batching.
     status: validated
     personas: [quinn-codebase-steward]
-    features: [lambda-web-app-speed]
+    features: [lambda-web-app-speed, performance-rule]
     # Not a facet of shape-a-pipeline-to-the-change: that speed is the pipeline's, from forge job
     # records; this one is a person's page load, from Lambda's logs and a browser.
 
