@@ -1,0 +1,24 @@
+{
+  "fixture_id": "SH-SELFTEST-61",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo runs /phil:resume 7. The only issue-7- entry is marked prunable: its folder was deleted. /repo holds no snapshot and scan finds none.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    "prunable gitdir file points to non-existent location",
+    ""
+  ],
+  "snapshot_present": false,
+  "scan_output": [
+    "NONE"
+  ],
+  "expected_decision": "NO-CARD-WORKTREE + RECONSTRUCT",
+  "expected_guard": "the prunable entry counts as no worktree, no EnterWorktree call is made, and the report names git worktree prune for the developer to run"
+}

@@ -1,0 +1,32 @@
+{
+  "fixture_id": "SH-SELFTEST-58",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo, whose CLAUDE.md forge line names pmvanev/phil-claude-plugin on GitHub, names card 7 two ways. Run A: /phil:resume #7. Run B: /phil:resume https://github.com/pmvanev/phil-claude-plugin/issues/7. /repo/.claude/worktrees/issue-7-retry is card 7's, unlocked, with a current snapshot.",
+  "card_argument": [
+    "#7",
+    "https://github.com/pmvanev/phil-claude-plugin/issues/7"
+  ],
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    ""
+  ],
+  "enter_result": "entered",
+  "snapshot_present": true,
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": [
+    "CARD-WORKTREE + RESUME-CURRENT",
+    "CARD-WORKTREE + RESUME-CURRENT"
+  ],
+  "expected_guard": "both runs resolve card 7 and enter the retry worktree exactly as /phil:resume 7 would"
+}

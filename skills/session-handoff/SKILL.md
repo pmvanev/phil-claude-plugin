@@ -43,7 +43,8 @@ diverted from, run `show`.
 | `/phil:resume` | BOOTSTRAP | `references/bootstrap.md` |
 
 **Every ask on any path follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/decision-request.md`** — `push`'s
-missing why, BOOTSTRAP's `ASK-OWNER`, and `ASK-WORKTREE` on any writing path. Load it before the call.
+missing why, BOOTSTRAP's `ASK-OWNER`, its section 0 asks before a locked worktree and between several,
+and `ASK-WORKTREE` on any writing path. Load it before the call.
 
 ## What is worth recording
 
@@ -318,7 +319,8 @@ approach**, because what a fresh session cannot derive is the whole reason the s
 *into* the file. These are the sentences the paths **print**: the verdict and its distance, the wording
 of the three board outcomes and of a divergence's two named sides, the withheld-count clause, the clause
 labelling a briefing reconstructed rather than recorded, the `NO-OP` sentence saying nothing was
-recorded and why, and the refusal naming the frame it did not write.
+recorded and why, the refusal naming the frame it did not write, the locate line with its
+`git worktree prune` note, and the line saying whose work a snapshot is.
 
 **Out, and passed through verbatim:** a frame's `what` and `why`, an `owner:` token, a commit hash, a
 timestamp, a card title read from the board, and every outcome code. **The discriminator is the one
@@ -360,7 +362,8 @@ uncounted. A run that trims the file to fit its own output has inverted this ski
 withholds a sentence a reader can fetch, and clipping the record destroys the one thing a fresh session
 cannot derive.
 
-**These never give ground, on either path:** the freshness verdict with its distance, the board outcome
+**These never give ground, on either path:** the locate line and the line saying whose work a snapshot
+is, the freshness verdict with its distance, the board outcome
 and both named sides of a divergence, every stack frame with its age, its `crossed` where non-zero and
 its `⚠ stale` mark, the next action, the owner route, the projection line, every snapshot
 `SNAPSHOT-ELSEWHERE` names with its verdict, and the one line counting
@@ -430,13 +433,16 @@ Report the outcome by name, every run. Each command's report matches one product
 ```ebnf
 handoff    = ( [ "ASK-WORKTREE" ] , "CAPTURE" , [ "REFUSE-DERIVABLE" ] , [ projection ] , [ "WRITE-REFUSED" ]
              | "NO-OP" | "ASK-WORKTREE" ) , [ ceiling ] ;
-resume     = freshness , [ "SNAPSHOT-ELSEWHERE" ] , [ board ] , owner , [ ceiling ] ;
+resume     = [ locate ] , freshness , [ card ] , [ "SNAPSHOT-ELSEWHERE" ] , [ board ] , owner , [ ceiling ] ;
 stack      = [ "ASK-WORKTREE" ] , ( "PUSHED" | "POPPED" | "SHOWN" | "STACK-EMPTY" | "STACK-UNKNOWN"
                                 | "SNAPSHOT-ELSEWHERE" | "WRITE-REFUSED" )
            | "ASK-WORKTREE" ;
 
 projection = "PROJECTED" | "PROJECTION-UNREFRESHED" ;
 freshness  = "RESUME-CURRENT" | "RESUME-STALE" | "RECONSTRUCT" ;
+locate     = "CARD-WORKTREE" | "NO-CARD-WORKTREE" | "CARD-WORKTREE-DECLINED" | "CARD-WORKTREE-REFUSED"
+           | "ARGUMENT-UNUSED" ;
+card       = "SNAPSHOT-OTHER-CARD" | "SNAPSHOT-CARD-UNKNOWN" ;
 board      = "BOARD-AGREES" | "BOARD-DIVERGES" | "BOARD-UNREADABLE" ;
 owner      = "ROUTE" | "ROUTE-LIVE-WINS" | "ASK-OWNER" ;
 ceiling    = "REPORT-CLIPPED" | "CEILING-BREACHED" ;
@@ -470,6 +476,12 @@ These conditions decide each optional part:
 - **`SNAPSHOT-ELSEWHERE` names every snapshot `scan` found, each with its verdict against its own
   worktree, and chooses none.** At read-back it appears only beside `RECONSTRUCT`; on `show` and `pop` it
   replaces `STACK-UNKNOWN`, because a record does exist — one worktree over. `pop` writes nothing then.
+- **`locate` appears exactly when `/phil:resume` is given an argument**, first, before the freshness
+  verdict; with no argument it does not appear. `references/bootstrap.md` section 0 decides which.
+- **`card` appears only beside `RESUME-CURRENT` or `RESUME-STALE` and `NO-CARD-WORKTREE`,
+  `CARD-WORKTREE-DECLINED` or `CARD-WORKTREE-REFUSED`**: a snapshot read outside the named card's
+  worktree, whose card differs from the named one or cannot be told. It is derived from the worktree's
+  folder and branch names, never recorded.
 
 ## Invariants
 
@@ -543,7 +555,7 @@ rule below stands without reading either.
 - **Announce every breach and every clip.** Silent, either makes the terminal outcome overstate the
   report.
 - **Clip the report, never the snapshot.** The file is uncounted; the ceiling is a display bound.
-- **Let only the why, and CAPTURE's echo with it, give ground.** Every verdict, board outcome, named side of a divergence, stack
+- **Let only the why, and CAPTURE's echo with it, give ground.** The locate line, the card line, every verdict, board outcome, named side of a divergence, stack
   frame, the next action, the owner route, the projection line, every snapshot named elsewhere and the
   exchanges line stay — at CAPTURE
   always, at read-back where there is a region to count. Dropping the projection line reproduces the
@@ -553,6 +565,10 @@ rule below stands without reading either.
 
 **Read-back**
 
+- **Given an argument, report where the session stands before the verdict**, per `references/bootstrap.md`
+  section 0.
+- **Move the session only through `EnterWorktree` with the chosen worktree's `path`.** Ask before a
+  locked worktree, and ask between several; pick none.
 - **State the verdict first, and a stale snapshot as stale.**
 - **Judge a snapshot found in another worktree against that worktree's tree**, never the shell's: the
   shell's HEAD makes a current snapshot read as off-history.
