@@ -1,13 +1,15 @@
 ---
-description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card, and stopping only for a blocker, described and handed off. --plan stops before the first step. Never calls a card done."
-argument-hint: "<issue number, URL, title or description> [--plan] [answer to a standing blocker]"
+description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card, and stopping only for a blocker, described and handed off. With no card, carries the card of a plan approved in the session. --plan stops before the first step. Never calls a card done."
+argument-hint: "[card number, URL or words — none carries the session's approved plan] [--plan] [answer, after a card]"
 mutates: true
 allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(git worktree list:*), Bash(git fetch:*), Bash(gh api graphql:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(gh issue comment:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh pr checks:*), Bash(gh pr merge:*), Bash(gh run list:*), Bash(gh run watch:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue update:*), Bash(glab issue note:*), Bash(glab mr create:*), Bash(glab mr merge:*), Bash(glab ci status:*), EnterWorktree, ExitWorktree
 ---
 
 Load the `autopilot` skill at `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/SKILL.md` and run its CLAIM, PATH,
-RECORD, RUN and REPORT steps for the card `$ARGUMENTS` names. With no argument, ask which card to carry;
-never infer it from the branch.
+RECORD, RUN and REPORT steps for the card `$ARGUMENTS` names. With no card there, carry the card of a
+plan the developer approved in this session, as the skill's *Inputs* read it; with none, ask which card
+to carry. Take the card from the argument or that plan only, never from the branch, the worktree's
+folder, or `.session-handoff.md`.
 
 Read the repo and the board constants from the working tree's `CLAUDE.md`. With no forge line, name
 `/phil:board-setup` and report `CANNOT-RUN`. Pass `-R <owner/repo>` on every `gh issue` call, and pass

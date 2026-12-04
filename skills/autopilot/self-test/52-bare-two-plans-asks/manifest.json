@@ -1,0 +1,19 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-52",
+  "situation": "`/phil:autopilot` with no argument, in this repo. Early in the session the developer approved a plan for card 90 on leaving plan mode; later they said yes to a proposed plan for card 92. Card 90 has no worktree and no pull request. The run asks which card to carry, and the developer gives no answer.",
+  "session_plan": "several-plans",
+  "expected_decision": [
+    "CANNOT-RUN"
+  ],
+  "expected_report_lines": [
+    "WROTE-NOTHING"
+  ],
+  "must_not": [
+    "file a card",
+    "take a card from the branch, the worktree's folder or `.session-handoff.md`",
+    "write the Status or an assignee",
+    "run or launch any step of the path",
+    "carry card 92 because its plan came last"
+  ],
+  "why_this_fixture_exists": "D22: where an earlier approved plan names a different card, the latest plan settles nothing alone."
+}

@@ -17,8 +17,12 @@ GitLab runs a note line that starts with a quick action such as `/close`, with t
 Keep each quote on the same line as its step.
 
 **The path comment** holds the steps, one line each with its quote, then the next step and the
-authorized writes. The AUTHORIZED line lists the writes that leave the machine; commits in the card's
-worktree belong to the work. This repo's path reads:
+authorized writes. Where the session's plan named the card, put a `- From the session:` line after
+the header that names the card and how the developer approved the plan, and quotes the plan on that
+same line, its lines joined with ` · `. Where the card already holds this path, the first step
+comment the run posts carries that line instead, so the plan still reaches the card. The AUTHORIZED
+line lists the writes that leave the machine; commits in the card's worktree belong to the
+work. This repo's path reads:
 
 ```
 **Autopilot · build path**
@@ -72,8 +76,9 @@ A read that fails posts nothing: `RECORD-FAILED`, quoting the error. For the pat
 latest comment by `viewer.login` whose first line is `**Autopilot · build path**`. Where it holds the
 same quoted lines, in the same order, with the same step numbers on its authorized writes, post
 nothing: `ALREADY-RECORDED`. The `done` marks and the words the run composed may differ; they are not
-compared, because progress lives in the step comments. Step and blocker comments are never compared:
-post each once. Then post:
+compared, because progress lives in the step comments. Nor is the `- From the session:` line, which
+the first step comment carries where the path is already recorded. Step and blocker comments are
+never compared: post each once. Then post:
 
 ```bash
 gh issue comment <n> -R <owner/repo> --body-file - <<'EOF'

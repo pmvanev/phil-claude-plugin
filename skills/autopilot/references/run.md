@@ -124,11 +124,13 @@ an agent, a step or the work raises a question — through the tool or in prose 
      reserves for them, or an approval a launched route reserves for them — as
      `phil:edd`'s verdicts and `phil:work`'s approve-or-reject are;
    - a check that still fails after two fixes.
-3. **Otherwise take the recommendation** — the option marked recommended, or, with none marked, the
+3. **The session's plan answers it** — where the plan that settled a bare run's card answers the
+   question, take that answer and quote the plan. It answers no question of the three kinds above.
+4. **Otherwise take the recommendation** — the option marked recommended, or, with none marked, the
    option the run would recommend — and record it with its reason.
 
-Record each answer in the step's comment with its source: the rule, quoted; the run's recommendation,
-with its reason; or the developer's own answer to a blocker, quoted from their comment or the argument.
+Record each answer in the step's comment with its source: the rule, quoted; the approved plan,
+quoted; the run's recommendation, with its reason; or the developer's own answer to a blocker, quoted from their comment or the argument.
 Never record as the developer's an answer the run or a rule made, and never write that the developer
 answered a question they were not asked. Work the run finds beyond the card goes in the step comment
 under `- Found:`, for the developer to place; filing it is a write the path does not name.
