@@ -410,3 +410,74 @@ Feature: Carry work across the session boundary without a re-briefing
     When that diversion is popped
     Then it deletes the resume point only if nothing changed it since it was read
     And where another session wrote in between, it deletes nothing and reports the diversion back
+
+  # Resume by card — card 128, 2026-12-04. A number or link moves the session into the card's worktree first.
+
+  @happy @fixture(55-resume-card-enters-its-worktree) @contract-shape:pure-function
+  Scenario: Naming a card resumes in that card's worktree
+    Given one unlocked worktree named for the card, holding a resume point
+    When the developer resumes, naming the card
+    Then the session moves into that worktree without a question
+    And the report says so before the freshness verdict, which judges that worktree's resume point
+
+  @sad @fixture(56-resume-card-with-no-worktree-resumes-here) @contract-shape:pure-function
+  Scenario: A card with no worktree resumes where the session stands
+    Given no worktree named for the card
+    When the developer resumes, naming the card
+    Then the report says no worktree was found, and the ordinary resume runs where the session stands
+
+  @sad @fixture(57-resume-card-locked-worktree-asks) @contract-shape:pure-function
+  Scenario: A locked worktree is entered only on the developer's yes
+    Given the card's worktree is locked, perhaps by another live session
+    When the developer resumes, naming the card
+    Then it shows the lock's reason and asks before moving
+    And on a no it resumes where the session stands
+
+  @happy @fixture(58-resume-card-by-hash-or-link) @contract-shape:pure-function
+  Scenario: A card named by hash or by link resumes as by number
+    Given the card named as a hash and number, or as this repository's issue link
+    When the developer resumes with it
+    Then it finds the same worktree a bare number finds
+
+  @happy @fixture(59-resume-card-already-in-its-worktree) @contract-shape:pure-function
+  Scenario: A session already in the card's worktree stays put
+    Given the session already stands in the card's worktree, under its own lock
+    When the developer resumes, naming the card
+    Then nothing moves and nothing is asked
+
+  @sad @fixture(60-resume-card-several-worktrees-asks) @contract-shape:pure-function
+  Scenario: Several worktrees for one card are the developer's pick
+    Given two worktrees named for the card
+    When the developer resumes, naming the card
+    Then it lists both and asks which, picking neither itself
+    And with no pick it resumes where the session stands
+
+  @sad @fixture(61-resume-card-prunable-is-no-match) @contract-shape:pure-function
+  Scenario: A worktree whose folder is gone is not the card's
+    Given the card's only worktree entry has lost its folder
+    When the developer resumes, naming the card
+    Then it reports no worktree, names the prune command for the developer, and resumes here
+
+  @sad @fixture(62-resume-argument-names-no-card) @contract-shape:pure-function
+  Scenario: Words or another repository's link are not used
+    Given an argument of title words, or a link to another repository's issue
+    When the developer resumes with it
+    Then it says the argument was not used and why, searches nothing, and resumes here
+
+  @sad @fixture(63-resume-card-enter-refused) @contract-shape:pure-function
+  Scenario: A refused move is reported, not worked around
+    Given the worktree tool refuses to enter the card's worktree
+    When the developer resumes, naming the card
+    Then it quotes the refusal and resumes where the session stands
+
+  @sad @fixture(64-resume-card-snapshot-here-is-another-cards) @contract-shape:pure-function
+  Scenario: A resume point read here that belongs to another card says so
+    Given no worktree for the named card, and the session stands in another card's worktree with a resume point
+    When the developer resumes, naming the card
+    Then the line after the verdict names the other card as the resume point's, beside the card named
+
+  @sad @fixture(65-resume-card-snapshot-here-names-no-card) @contract-shape:pure-function
+  Scenario: A resume point read here that names no card says its card is unknown
+    Given no worktree for the named card, and a resume point in the main checkout
+    When the developer resumes, naming the card
+    Then the line after the verdict says the resume point's card is unknown

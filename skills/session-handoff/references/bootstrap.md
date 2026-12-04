@@ -6,17 +6,75 @@ the invariants all apply here.
 
 **Compute the verdict before presenting anything.** This ordering is the whole safety property.
 
+The emitted order is **locate (0, only when given an argument) → verdict (1–4) → whose snapshot (4b)
+→ board triple (5) → stack (5b) → content (6) → owner (7)**, and the sections below appear in that
+order. With no snapshot here it is **locate (0) → snapshots elsewhere (8) → reconstructed position (8)
+→ owner (7)**. Every check comes before any content, because a reader who has seen the briefing has
+already started believing it.
+
+## 0. Given an argument: find the card's worktree first
+
+Run this section only when `/phil:resume` is given an argument; with none, start at section 1–4.
+**Report exactly one locate outcome before the freshness verdict**, because the reader must know which
+tree the verdict describes.
+
+**Read the argument.** A number or `#<n>` names card `<n>`. So does an issue URL whose path ends
+`/issues/<n>` or `/-/issues/<n>`, in the repository the forge line in `CLAUDE.md` names; with no forge
+line, take `<n>` from the URL and say the repository was not checked. Anything else — words, even words
+matching a card's title, a pull or merge request URL, or a URL in another repository — is
+`ARGUMENT-UNUSED`: say the argument was not used and why, then start at section 1–4 where the session
+stands.
+
+**Find the card's worktrees.** Run `git worktree list --porcelain`, with no other flag. Read each
+entry's `worktree` path, its `branch` (or `detached`), and any `locked` or `prunable` line. An entry is
+the card's when its folder sits under the main checkout's `.claude/worktrees/` with a name starting
+`issue-<n>-`, the name `/phil:start` gives it. Match by folder name alone: no forge call, so GitHub and
+GitLab behave alike. A `prunable` entry has lost its folder; it is not the card's, and the report names
+`git worktree prune` for the developer to run.
+
+Then act on what the list holds, taking the first case that fits:
+
+- **The session already stands in one** — `git rev-parse --show-toplevel` is a card's worktree. Call
+  no tool and ask nothing, because any lock is this session's: `CARD-WORKTREE`.
+- **One, unlocked** — enter it with `EnterWorktree` and its `path`: `CARD-WORKTREE`. Naming the card is
+  the developer's yes to the move, so ask nothing.
+- **One, locked** — show the `locked` line's reason, or say it gives none, and ask whether to enter. A
+  reason of `claude session <name> (pid <pid> …)` may be another live session, and two sessions in one
+  worktree overwrite each other's work. Yes enters it: `CARD-WORKTREE`. No, or no answer after one
+  follow-up, is `CARD-WORKTREE-DECLINED`: resume where the session stands.
+- **Several** — list each with its branch and its lock, and ask which to enter. A pick enters it, and
+  picking a locked one is the yes to its lock: `CARD-WORKTREE`. No pick after one follow-up is
+  `CARD-WORKTREE-DECLINED`: resume where the session stands.
+- **None** — say no worktree was found for card `<n>`: `NO-CARD-WORKTREE`. Resume where the session
+  stands.
+
+**Ask both questions with `AskUserQuestion`, under the decision-request standard `SKILL.md` names.**
+Put the paths, the card number and the lock's reason in the context block above the question, and
+describe each worktree in the question by its work, as `ASK-WORKTREE` does.
+
+**Move the session only through `EnterWorktree`.** It locks the worktree it enters for this session.
+Where it refuses, quote the refusal and resume where the session stands: `CARD-WORKTREE-REFUSED`.
+
+After a move, every later step reads the entered worktree, whose root `git rev-parse --show-toplevel`
+now names. The locate line comes first in the report:
+
+```
+CARD-WORKTREE — entered .claude/worktrees/issue-7-retry (worktree-issue-7-retry) for card 7.
+CARD-WORKTREE — already in .claude/worktrees/issue-7-retry for card 7.
+NO-CARD-WORKTREE — no worktree for card 7; resuming in /repo (main).
+CARD-WORKTREE-DECLINED — .claude/worktrees/issue-7-retry is locked by claude session issue-7-retry (pid 4121): not entered; resuming in /repo (main).
+CARD-WORKTREE-REFUSED — EnterWorktree: <the refusal>; resuming in /repo (main).
+ARGUMENT-UNUSED — "retry flaky uploads" names no card: give its number or its link; resuming in /repo (main).
+```
+
+## 1–4. The freshness verdict
+
 1. **No `.session-handoff.md` at this worktree's root?** Go to section 8: look in every other worktree
    first, then take the `RECONSTRUCT` path. The root here is
    `git rev-parse --show-toplevel`: a fresh session has done no work to resolve a root from.
 2. **Read the fingerprint** from the delimited header.
 3. **Compare against the tree now** — current short HEAD, and current dirty state.
-4. **Branch on the comparison**, and state the verdict *first*:
-
-The emitted order is **verdict → board triple (5) → stack (5b) → content (6) → owner (7)**, and the
-steps below appear in that order. With no snapshot here it is **snapshots elsewhere (8) →
-reconstructed position (8) → owner (7)**. Both checks come before any content, because a reader who has seen
-the briefing has already started believing it.
+4. **Branch on the comparison**, and state the verdict *first*.
 
 **`RESUME-CURRENT`** — the commit matches **and** the dirty flag matches. Say the resume point is
 current, then present the why and the next action. When both were and are dirty, add one line: the
@@ -53,6 +111,24 @@ HEAD's history` or a bare "different" is acceptable; silence is not.
 
 State a stale verdict as `STALE` whenever the fingerprint proves it, never as "may be out of date". A
 confidently followed stale snapshot is worse than none, because the next session acts on it.
+
+## 4b. Whose work the snapshot is
+
+After `NO-CARD-WORKTREE`, `CARD-WORKTREE-DECLINED` or `CARD-WORKTREE-REFUSED`, the session resumes
+outside card `<n>`'s worktree. Where step 1 found a snapshot there, say whose work it is, on the line
+after the freshness verdict. The snapshot records no card — `SKILL.md` leaves the claimed-card link
+unbuilt on purpose — so derive card `<m>` from where the snapshot lives: this worktree's folder name
+under `.claude/worktrees/`, `issue-<m>-`, or its branch, `worktree-issue-<m>-`. Where the two name
+different cards, the folder wins; name both.
+
+- **`<m>` differs from `<n>`** — `SNAPSHOT-OTHER-CARD`, naming both: `This snapshot is card 9's work
+  (worktree-issue-9-docs), not card 7's.`
+- **Neither name holds a card** — `SNAPSHOT-CARD-UNKNOWN`: `This snapshot names no card: /repo on main
+  carries none, so it may not be card 7's work.`
+- **`<m>` is `<n>`** — add nothing: the snapshot is the card's.
+
+With no snapshot here the check does not run, because `RECONSTRUCT` read nothing. It records nothing
+and resolves nothing.
 
 ## 5. The board is the other record of what is in flight
 
@@ -190,7 +266,9 @@ its path, branch and verdict, in the shape the verdict lines above give — `STA
 current. **Report `scan`'s verdict, taken against that worktree's own tree**; the shell's HEAD is a
 different tree, and against it a current snapshot reads as off-history. Name only each snapshot's path,
 branch and verdict, and leave the choice to the human: `/phil:resume` run from that worktree reads it
-whole. Then reconstruct as below, labelled as such: this worktree still has no snapshot.
+whole. After `CARD-WORKTREE-DECLINED`, add one clause to the declined worktree's line — card `<n>`'s
+worktree, not entered — and offer no route back into it. Then reconstruct as below, labelled as such:
+this worktree still has no snapshot.
 
 `NONE` adds nothing: reconstruct as before.
 

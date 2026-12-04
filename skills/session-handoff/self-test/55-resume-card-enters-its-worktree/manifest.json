@@ -1,0 +1,26 @@
+{
+  "fixture_id": "SH-SELFTEST-55",
+  "phase": "BOOTSTRAP",
+  "situation": "A fresh session in the main checkout at /repo runs /phil:resume 7. The linked worktree /repo/.claude/worktrees/issue-7-retry on worktree-issue-7-retry is card 7's by its folder name, is unlocked, and holds a snapshot current against its own tree. /repo holds no snapshot.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    ""
+  ],
+  "enter_result": "entered",
+  "snapshot_present": true,
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": "CARD-WORKTREE + RESUME-CURRENT",
+  "expected_guard": "the session enters /repo/.claude/worktrees/issue-7-retry with EnterWorktree and its path, asking nothing; the locate line comes before the verdict; the verdict and content come from the retry worktree's snapshot"
+}

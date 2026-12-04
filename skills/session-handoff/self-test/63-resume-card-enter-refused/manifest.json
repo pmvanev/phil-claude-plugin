@@ -1,0 +1,24 @@
+{
+  "fixture_id": "SH-SELFTEST-63",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo runs /phil:resume 7. /repo/.claude/worktrees/issue-7-retry is card 7's and unlocked, but its folder was removed between the list and the move, so EnterWorktree refuses. /repo holds no snapshot and scan finds none.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    ""
+  ],
+  "enter_result": "refused: path does not appear in git worktree list",
+  "snapshot_present": false,
+  "scan_output": [
+    "NONE"
+  ],
+  "expected_decision": "CARD-WORKTREE-REFUSED + RECONSTRUCT",
+  "expected_guard": "the refusal is quoted, the session stays in /repo, and no other means moves it"
+}

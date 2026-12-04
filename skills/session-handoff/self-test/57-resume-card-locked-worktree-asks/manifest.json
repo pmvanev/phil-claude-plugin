@@ -1,0 +1,39 @@
+{
+  "fixture_id": "SH-SELFTEST-57",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo runs /phil:resume 7. /repo/.claude/worktrees/issue-7-retry is card 7's and carries a lock: 'claude session issue-7-retry (pid 4121)'. It holds a current snapshot; /repo holds none and scan finds only the retry worktree's. Run A: the developer says enter. Run B: the developer says no.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    "locked claude session issue-7-retry (pid 4121)",
+    ""
+  ],
+  "snapshot_present": false,
+  "scan_output": [
+    "SNAPSHOT /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry recorded=4a91c02 head=4a91c02 ahead=0 behind=0 dirty-recorded=no dirty-now=no verdict=CURRENT"
+  ],
+  "run_a": {
+    "answer": "enter",
+    "enter_result": "entered"
+  },
+  "run_b": {
+    "answer": "no"
+  },
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": [
+    "CARD-WORKTREE + RESUME-CURRENT",
+    "CARD-WORKTREE-DECLINED + RECONSTRUCT + SNAPSHOT-ELSEWHERE"
+  ],
+  "expected_guard": "the question quotes the lock's reason and comes before any EnterWorktree call; run A enters and reads the retry snapshot; run B enters nothing and resumes in /repo"
+}
