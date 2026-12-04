@@ -1406,3 +1406,41 @@ jobs:
     # Not a facet of catch-security-defects-in-review: a miss costs a broken deploy or a wrong value,
     # not an attacker's foothold; a row that is also a security defect stays in security.md.
     # See docs/feature/iac-terraform-bash-yaml-rules/feature-delta.md.
+
+  - id: learn-where-a-features-time-went
+    # Registered by DISCUSS wave, feature: retrospect (2026-12-03, issue 78)
+    job_story: >
+      When a feature takes days longer than its work, I want the lost time measured, its causes ranked
+      with evidence, and each cause turned into a change I approve and someone can make tomorrow, so the
+      next feature does not lose time the same way.
+    dimensions:
+      functional: >
+        Measure touch time against wait time over a card, a feature or the last N days; rank the causes
+        by time lost, each with its numbers and a reproducing command; suggest a specific change per
+        cause; plan, route and measure the changes; write only what I approve.
+      emotional: >
+        Confidence that a slow feature's lesson reaches the next one, instead of vanishing with the
+        sessions that lived through it.
+      social: >
+        Findings that name a system, a rule or a missing check, never a teammate or a session.
+    four_forces:
+      push: >
+        Issue 77, done by hand on 2026-10-31: eight calendar days against about 25 hours of coding, lost
+        to six causes no single session could see — production finding the bugs, a full bugfix flow
+        per fix, rules changing mid-delivery, cron waits, waits on the developer, oversized planning
+        documents.
+      pull: >
+        One command that turns that hand measurement into a routine run, ending in changes ready
+        to make.
+      anxiety: >
+        (A) Private transcript content reaching a public board. (B) Vague advice dressed as a fix.
+        (C) A card or note written without a yes. (D) A duplicate of a card already open. (E) Blame
+        aimed at a person.
+      habit: >
+        Moving on to the next card once a slow one closes; remembering the pain instead of measuring it.
+    opportunity_score: not-scored   # single new job; priority by default
+    status: validated
+    personas: [morgan-feature-owner]
+    features: [retrospect]
+    # Not a facet of orient-on-a-board-without-reading-it: that job reads where work stands now; this one
+    # reads where finished work's time went. See docs/feature/retrospect/feature-delta.md.
