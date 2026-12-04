@@ -1,0 +1,15 @@
+{
+  "pins": "AC1.6: a record carrying a person's name, handle or address prints none of them, and no cause names a session",
+  "now": "2026-11-05T12:00:00Z",
+  "exit": 0,
+  "must_contain": [
+    "glab api --hostname gitlab.example.invalid",
+    "CONTRIBUTING CAUSES"
+  ],
+  "must_not_contain": [
+    "Alice Example",
+    "bob-handle",
+    "alice@example.invalid",
+    "session"
+  ]
+}
