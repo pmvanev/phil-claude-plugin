@@ -143,7 +143,7 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 | D3 | **The records read**: commits and their timing, merged pull or merge requests and the fix-ups after each, pipeline durations and failure rates, the card's timeline, the nWave execution log, and session transcripts. | Confirmed, request step 1. |
 | D4 | **The run reads transcripts on this machine and takes only numbers from them**: durations and counts, never a quoted word, on the board, in a CLAUDE.md note, in a card or in the printed report. | Confirmed, developer, 2026-12-03 ("Read; numbers only"). |
 | D5 | **A finding whose fix belongs to another repo goes to that repo's board, on a yes**, and only where that repo's `CLAUDE.md` records its board. | Confirmed, developer, 2026-12-03. |
-| D6 | **Where the other repo records no board, the plan prints the finding with its target repo named**, and the run writes nothing there. | Proposed: the developer's answer named the condition, not what happens otherwise. |
+| D6 | **Where the other repo records no board, the plan prints the finding with its target repo named**, and the run writes nothing there. | Confirmed, developer, 2026-12-04, accepting the proposal; the 2026-12-03 answer named the condition, not what happens otherwise. |
 | D7 | **It runs on request.** A scheduled run at each feature's close is out of scope. | Confirmed, request (Open questions, *Cadence*). |
 | D8 | **Every cause carries the numbers behind it and the command that reproduces them**, and causes rank by time lost. *Refined by research, 2026-12-03:* only measured hours rank; a cause without them prints unranked; each drill step cites a record or prints `unmeasured`. | Confirmed, request steps 1–2 and Done when. |
 | D9 | **A suggestion that names no specific change fails the run.** A specific change names what changes and where — a rule line, a pipeline stage, a standing grant, a skill — and its estimate comes from the step 1 measurement. | Confirmed, request step 3 and Done when. |
@@ -156,12 +156,12 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 | D16 | **It composes prose for the board**, so it names `rules/writing.md` and ships a fixture that fails without that citation; it rewrites no human's words it quotes from a card. | Confirmed, repo rule (CLAUDE.md, *Board surfaces that compose prose*). |
 | D17 | **Its approval ask follows the decision-request standard.** | Confirmed, repo rule (`skills/shared/decision-request.md`; `check-decision-request-reference.py`). |
 | D18 | **`mutates: true`**: it writes on a yes, and `gh api graphql` can mutate. | Confirmed, repo rule (CLAUDE.md, *Commands declare mutation*). |
-| D19 | **Five slices on one card**, below. | Proposed. Fits the five-slice limit; no split needed. |
+| D19 | **Five slices on one card**, below. | Confirmed, developer, 2026-12-04. Fits the five-slice limit; no split needed. |
 | D20 | **The skill carries this plugin's routing table and *found twice* rule as defaults**; a repo's own `CLAUDE.md` overrides them where it records its own. | Confirmed, developer, 2026-12-03 ("Built-in defaults"). Both exist only in this plugin's `CLAUDE.md`; three other repositories on this machine carry neither. |
 | D21 | **Hours are wall-clock**, and the report says they include nights and weekends. No working day is modelled. | Confirmed, developer, 2026-12-03 ("Wall clock, stated"). |
-| D22 | **Nothing from the measured repo beyond counts reaches this public repo**: no feature name, host or quoted line, in fixtures, research or commit messages. | Proposed, following issue 77's own stripping and D4. |
+| D22 | **Nothing from the measured repo beyond counts reaches this public repo**: no feature name, host or quoted line, in fixtures, research or commit messages. | Confirmed, developer, 2026-12-04, following issue 77's own stripping and D4. |
 | D23 | **The drill stops at the first answer naming a change the developer controls**, not the deepest; that answer supplies D9's specific change. | Confirmed, developer, 2026-12-03 ("First fixable answer"). Research: Card's critique of the most distal link (BMJ Qual Saf, 2017), plus the research's own inference. |
-| D24 | **The report runs measure, causes, drill, plan, limits**, after Derby and Larsen's stages. | Proposed, research. |
+| D24 | **The report runs measure, causes, drill, plan, limits**, after Derby and Larsen's stages. | Confirmed, developer, 2026-12-04; proposed by the research. |
 
 ## Wave: DISCUSS / [REF] Open questions
 
@@ -305,6 +305,26 @@ developer wants the write ordering of slice 05 explored.
 
 - **The card assumed every repo carries the routing table and the *found twice* rule.** Only this
   plugin's `CLAUDE.md` does (measured 2026-12-03). D20 gives a run elsewhere the plugin's defaults.
+
+## Wave: DISCUSS / [REF] Built
+
+- **Slice 01, 2026-12-04, 1.46.0; main took 1.45.0 first.** `commands/retrospect.md`, `skills/retrospect/SKILL.md` and
+  `skills/retrospect/scripts/retrospect-measure.py`. The script makes every read itself and prints the
+  command behind each cause, refusing a cause whose records no command read (AC1.1). Touch time follows
+  the rule D14 asked for: commits under 2 h apart form one stretch of work, credited from 30 min before
+  its first commit. Both forges normalize to one record form that keeps no person, title or message
+  (AC1.5, AC1.6). Fixtures 01 to 03 and 72 tests.
+- **Dogfood, against the working tree:** cards 89 and 78 and the last 7 days here on GitHub, and the
+  feature behind issue 77 on GitLab. The runs found four defects, each fixed with a test: a 0.0 h cause
+  printed with a rank; idle time between stretches of commits went unexplained; a span ended at the card's
+  close though linked merges came later, so causes outgrew it; and GitLab list reads stopped at one page,
+  and the server refused one at `per_page=100`. On the feature behind issue 77 the forge alone showed the
+  failed pipelines, found 3 of about 25 fix-ups, and could not tell where production found the bugs.
+  Slice 02's brief records the counts and what to change.
+- **Reviews:** `plugin-dev:skill-reviewer` found a days span counting pipeline runs from before the window,
+  an uncaught failure printing a traceback, `gh pr view`'s 100-commit cap going unflagged, and a procedure
+  that needed the command to find its script and a board read its grant forbids. Each is fixed, the code
+  defects with a test. `plugin-dev:plugin-validator` passed the plugin.
 
 ## Wave: DISCUSS / [REF] Slice briefs
 

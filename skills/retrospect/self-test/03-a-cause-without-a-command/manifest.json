@@ -1,0 +1,12 @@
+{
+  "pins": "AC1.1: a cause whose record family names no command is refused, never printed",
+  "now": "2026-11-05T12:00:00Z",
+  "exit": 4,
+  "must_contain": [
+    "MISSING-EVIDENCE",
+    "pipelines"
+  ],
+  "must_not_contain": [
+    "WHERE THE TIME WENT"
+  ]
+}

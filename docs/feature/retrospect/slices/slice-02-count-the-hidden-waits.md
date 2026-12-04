@@ -15,6 +15,16 @@ Story US-02 · Decisions D3, D4, D14, D22.
 - No transcripts on this machine: the report says those waits went uncounted (AC2.3).
 - Fixture: a transcript holding a distinctive phrase, which no output carries (AC2.2).
 
+- **Found by slice 01's dogfood (2026-12-04, counts only, D22):**
+  - A card span over-includes where merge requests cite the feature card as context. On the feature behind
+    issue 77, GitLab's related merge requests returned 93, across a 961 h span, against issue 77's 8 slice
+    merges over 8 days. Narrow what joins a card, or add a dated span (`--from`/`--to`).
+  - The title rule found 3 fix-ups against issue 77's ~25, because that repo names a fix after its bug's
+    card. Count a merge as a fix-up when it closes or cites a card labelled as a bug, or when it lands on
+    a file a slice merge changed days earlier.
+  - Failed pipelines showed: 30 of 245 runs, 7.7 h. Telling where production found the bugs (cause 1)
+    needs the main-branch and deploy pipelines told apart.
+
 ## OUT of scope
 - Reading transcripts on another machine.
 - Quoting any transcript, even on a yes (D4).

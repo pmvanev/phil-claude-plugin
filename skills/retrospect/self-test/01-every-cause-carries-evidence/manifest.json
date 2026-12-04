@@ -1,0 +1,14 @@
+{
+  "pins": "AC1.1: every cause carries its numbers and the command that reproduces them; causes rank by measured hours (AC1.2); the report ends with its limits (AC1.3)",
+  "now": "2026-11-05T12:00:00Z",
+  "exit": 0,
+  "must_contain": [
+    "\u251c\u2500 1  42.2 h  pull requests waited between their last commit and their merge",
+    "evidence  gh pr list -R acme/widgets",
+    "evidence  gh run list -R acme/widgets",
+    "flow efficiency 6%",
+    "LIMITS",
+    "one span is one data point"
+  ],
+  "must_not_contain": []
+}
