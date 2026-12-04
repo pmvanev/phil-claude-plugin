@@ -308,7 +308,7 @@ developer wants the write ordering of slice 05 explored.
 
 ## Wave: DISCUSS / [REF] Built
 
-- **Slice 01, 2026-12-04, 1.45.0.** `commands/retrospect.md`, `skills/retrospect/SKILL.md` and
+- **Slice 01, 2026-12-04, 1.46.0; main took 1.45.0 first.** `commands/retrospect.md`, `skills/retrospect/SKILL.md` and
   `skills/retrospect/scripts/retrospect-measure.py`. The script makes every read itself and prints the
   command behind each cause, refusing a cause whose records no command read (AC1.1). Touch time follows
   the rule D14 asked for: commits under 2 h apart form one stretch of work, credited from 30 min before
