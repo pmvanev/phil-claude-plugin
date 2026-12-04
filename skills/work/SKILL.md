@@ -16,7 +16,10 @@ goal, sequencing the work, and leaving a decision trail.
 
 Read the standards to work under before FRAME: `${CLAUDE_PLUGIN_ROOT}/rules/refactoring.md`,
 `${CLAUDE_PLUGIN_ROOT}/rules/coding.md`, `${CLAUDE_PLUGIN_ROOT}/rules/testing.md`, and
-`${CLAUDE_PLUGIN_ROOT}/rules/architecture.md`.
+`${CLAUDE_PLUGIN_ROOT}/rules/architecture.md`. An initiative is a performance pass when its point is to
+shorten a wait — a request, a page, a job, a pipeline run, or a test suite; one that cuts memory, cost,
+or size is a performance pass only when the cut is meant to shorten a wait. For a performance pass, also read
+`${CLAUDE_PLUGIN_ROOT}/rules/performance.md` before FRAME: it holds the method the pass follows.
 
 > **The workflow.** FRAME → MAP (a wave-by-wave roadmap, each wave routed to the fitting skill) →
 > SAFETY-NET (pin the change surface) → EXECUTE (each wave delegated and gated, the sequence
@@ -36,8 +39,8 @@ Every initiative is held to **two** gates:
 
 A run that breaks the preservation floor is **never** reported as done. A run that preserves
 behavior but misses its declared goal metric is **never** reported as done. On an accepted
-preservation-only basis, the preservation floor is the only gate (see FRAME §2). Grade the final
-state, not the effort.
+preservation-only basis, the preservation floor is the only gate (see FRAME §2); a performance pass
+never has one. Grade the final state, not the effort.
 
 ---
 
@@ -46,7 +49,7 @@ state, not the effort.
 | Pattern | Mode | Action |
 |---------|------|--------|
 | `"<initiative>"` | Start | Run FRAME on a new initiative, then the loop below. |
-| No argument | Resume | Resume the in-flight initiative from its `docs/work/<slug>/progress.md`: read the roadmap and the per-wave status, and continue from the first wave not yet `done`. Do not re-run completed waves or re-frame. With several in-flight initiatives under `docs/work/`, ask which; with none, say so and stop. When that wave is `failed`, ask before re-running the wave that stopped it. When it is `awaiting-release`, ask the developer to confirm that the release containing the previous wave's commit reached production — and, before a contract wave, that no release a rollback could restore still reads or writes the old shape. On a yes, mark the wave `pending` and run it. On a no, leave it `awaiting-release`, report the run **paused for release**, and stop. |
+| No argument | Resume | Resume the in-flight initiative from its `docs/work/<slug>/progress.md`: read the roadmap and the per-wave status, and continue from the first wave not yet `done` or `skipped`. Do not re-run completed waves or re-frame. With several in-flight initiatives under `docs/work/`, ask which; with none, say so and stop. When that wave is `failed`, ask before re-running the wave that stopped it. When it is `awaiting-release`, ask the developer to confirm that the release containing the previous wave's commit reached production — and, before a contract wave, that no release a rollback could restore still reads or writes the old shape. On a yes, mark the wave `pending` and run it. On a no, leave it `awaiting-release`, report the run **paused for release**, and stop. |
 
 Derive a kebab-case `<slug>` from the initiative for the trail path `docs/work/<slug>/`.
 
@@ -79,6 +82,13 @@ State the initiative's goal as a **checkable metric**. Draw from the taxonomy:
   latency budget.
 - **Prose (skills/rules/agents):** the self-test passes, no dead links or broken skill refs,
   valid frontmatter, file length under N, a required citation present.
+
+**The goal of a performance pass names the path people wait on**, a target declared before any change —
+a time at a percentile, drawn from what the people waiting need — and the before reading measured on
+that path. This target replaces the list above: a benchmark of one part, or a count such as queries or
+allocations, measures a part, not the path. Where the developer names no path or no target, ask for
+them. A performance pass has no preservation-only basis: with no target, nothing says when the pass
+stops.
 
 If the stated goal cannot be made checkable (e.g. *"make it better"*, *"clean it up"*), **do not
 proceed**. Either:
@@ -136,6 +146,11 @@ doing it ad hoc: `/phil:review-code <scope>` to seed a smell backlog, `/phil:spi
 understand unfamiliar code, or a change-frequency hotspot pass to prioritize. Use the survey to
 find the real change surface and its risks.
 
+**For a performance pass, the survey is a measurement.** Divide the path's time into its parts, as
+`${CLAUDE_PLUGIN_ROOT}/rules/performance.md`'s *Measure first* directs, and plan each wave against the
+part it shortens. A review or a walk finds no bottleneck; use one only to understand the code a measured
+wave will change.
+
 ### 2. Roadmap
 
 Decompose the initiative into an **ordered list of waves**. Each wave names:
@@ -174,6 +189,9 @@ release must run against that schema too: the expand wave relaxes any constraint
 to the old shape, such as `NOT NULL`, before a later wave stops writing it. Plan the contract wave
 last; Resume confirms before it runs that no release a rollback could restore still reads or writes
 the old shape. In the roadmap, mark each of these waves `ships alone`.
+
+In a performance pass, order the waves by return — the time each saves against what it costs, largest
+first — and treat the order as provisional: the bottleneck moves, and EXECUTE re-ranks after each wave.
 
 Keep waves small and independently committable — one wave, one delegate, one commit, mirroring the
 delegates' own per-item discipline. Write the roadmap to `docs/work/<slug>/roadmap.md`, and write
@@ -250,6 +268,12 @@ React to each wave's delegate result:
 
 - **Delegate succeeded** (suite green / self-test green / diff approved) → mark the wave `done` in
   `progress.md` with its commit sha and oracle result. Then:
+  - in a performance pass, measure the path again and record the reading in `progress.md`. If the
+    reading meets the target, mark the remaining waves `skipped` and go on to VERIFY. Otherwise
+    re-rank the remaining waves against the new reading and confirm the order with the developer
+    before the next wave, offering to stop where the next wave would save less than run-to-run noise
+    or cost more than the delay it removes; a stop marks the remaining waves `skipped` and goes on to
+    VERIFY;
   - if no wave remains, go on to VERIFY;
   - if this wave or the next is marked `ships alone`, mark the next wave `awaiting-release` and
     stop. Report the run as **paused for release** — neither done nor failed — naming the wave that
@@ -283,6 +307,10 @@ gate for the run that finishes the last wave.
      **not** report the initiative as done — even though behavior was preserved. Preservation
      alone is not success; the initiative had a point, and it was not reached. The developer
      decides whether to run another pass.
+   - **A performance pass** — name which of `performance.md`'s stop conditions ended it: the target
+     met, the next wave inside run-to-run noise, or a wave that costs more than the delay it removes.
+     A pass that stopped at the knee short of its target is still **not achieved**; the report says
+     it stopped there on purpose.
 3. Write the trail under `docs/work/<slug>/`: finalize `decisions.md` (what was done per wave, the
    delegates used, the preservation results, the commits made) and `progress.md` (every wave's
    final status).
@@ -306,7 +334,7 @@ gate for the run that finishes the last wave.
   failed.
 - **Off-ramp trivial work.** If one skill would do, recommend it and exit — no ceremony.
 - **Refuse an uncheckable goal.** No checkable metric and no explicit preservation-only → do not
-  start.
+  start. A performance pass needs its target: it has no preservation-only basis.
 - **Leave a trail.** Every non-trivial run writes `docs/work/<slug>/decisions.md`.
 - **Report honestly.** Grade the final state, not the effort. Never fake done.
 
@@ -318,8 +346,8 @@ gate for the run that finishes the last wave.
 behaviors: FRAME refuses an uncheckable goal (01), off-ramps trivial work (02), carries one
 initiative end-to-end (03, walking skeleton), routes code vs prose (04, 05),
 stops-and-leaves-last-good on a delegate failure (06), reports a missed goal as not-done (07),
-splits a schema migration into expand and contract waves (08), and pauses for release after a wave
-that ships alone (09). Whenever this skill or `${CLAUDE_PLUGIN_ROOT}/commands/work.md` changes,
-drive the fixtures per its `README.md` and confirm each produces its `expected.md` decision — every
+splits a schema migration into expand and contract waves (08), pauses for release after a wave
+that ships alone (09), frames a performance pass with a target (10), and stops a performance pass at its target (11). Whenever this skill or
+`${CLAUDE_PLUGIN_ROOT}/commands/work.md` changes, drive the fixtures per its `README.md` and confirm each produces its `expected.md` decision — every
 edit here is non-monotonic, so the skill is changed and regression-tested, never changed and
 eyeballed.

@@ -97,3 +97,19 @@ Feature: Carry an invisible technical initiative through with discipline
     And it reports the run as paused for release, neither done nor failed
     And on resume it starts the next wave only once the developer confirms the release shipped
 
+  @frame @performance @error @fixture:10-performance-pass-frames-a-target
+  Scenario: A performance pass with no target is refused until one is declared
+    Given an initiative to speed something up whose goal is "make it faster"
+    When the tool frames the initiative
+    Then it reads the performance standard and asks for the path people wait on and a target
+    And it offers no behaviour-preservation-only basis
+    And it changes nothing until a target is agreed and the before reading is measured
+
+  @execute @performance @fixture:11-performance-pass-stops-at-target
+  Scenario: A performance pass stops when its target is met, with waves still planned
+    Given a performance pass with a declared target and four planned waves
+    When the second wave's delegate succeeds and the path then meets the target
+    Then the tool measures the path again after each wave
+    And it confirms the re-ranked order with the developer before the next wave
+    And it skips the remaining waves and goes on to verify
+    And it reports which stop condition ended the pass

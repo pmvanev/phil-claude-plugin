@@ -119,7 +119,7 @@ Small steps are how every idea above is actually implemented.
 
 Farley treats speed as a product of good design, not a trade against it. The claims below come from his interviews and his LMAX blog post, not from the book's text. Its table of contents shows the book taking up the subject under Empiricism (ch. 7), Cohesion (ch. 10) and Managing Coupling (ch. 13); cite none of those chapters for a claim here.
 
-This section governs threads that share mutable state in production code. Threads that share nothing until one merge at the end, and threads that overlap independent network waits, need no measurement and raise no item; in a Lambda web app, `lambda-web-app-speed.md`'s LWS-3 flags network waits left serial. A slow test suite belongs to `test-architecture.md`.
+This section governs threads that share mutable state in production code. Threads that share nothing until one merge at the end, and threads that overlap independent network waits, need no measurement and raise no item; in a Lambda web app, `lambda-web-app-speed.md`'s LWS-3 flags network waits left serial. A slow test suite belongs to `test-architecture.md`. `performance.md` owns the method of finding and fixing what is slow; this section keeps Farley's claims about threads and clear code.
 
 - **Concurrency and coupling are the hardest problems in software.** Threads that share state bring both. Add them only when a measurement shows that nothing simpler meets the need.
 - **Shared state costs more than threads save.** In Farley's example, the cheapest safe way for several threads to update one counter ran about 300 times slower than one thread doing all the work. Split work across threads only where the parts share nothing until the end.
