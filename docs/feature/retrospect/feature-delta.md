@@ -105,7 +105,10 @@ Read 2026-12-03 on this machine:
 
 ## Wave: DISCUSS / [REF] Pre-requisites
 
-- **Research precursor (D1).** One `nw-research` document under `docs/research/`, before slice 01.
+- **Research precursor (D1), done 2026-12-03.** `docs/research/retrospect/retrospective-practices-canonical-sources.md`,
+  27 sources. An evidence review and a source fetch checked it the same day, and both sets of corrections
+  are folded in. Its gaps: the primary books went unread, and no source gives a method for deriving touch
+  time from commit timestamps, so slice 01 must define and state its own (D14).
 - **The feature behind issue 77 is identified** (*The gap, measured*). Slice 02's dogfood reads its
   span from that card's timeline.
 - **Existing artifacts touched:**
@@ -135,20 +138,20 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 
 | ID | Decision | Status and source |
 |----|----------|-------------------|
-| D1 | **Research is a precursor.** One `nw-research` document cites value stream mapping, the fishbone, 5 Whys and the blameless postmortem, plus any practice that beats them. It states the job each does, decides which the skill keeps, and says how each renders as terminal text. It lands before slice 01 and may revise any decision here; this file dates each revision. | Confirmed, request. The card asked for research before DISCUSS; on 2026-12-03 the developer launched DISCUSS first, knowing research had not run. |
+| D1 | **Research is a precursor.** One `nw-research` document cites value stream mapping, the fishbone, 5 Whys and the blameless postmortem, plus any practice that beats them. It states the job each does, decides which the skill keeps, and says how each renders as terminal text. It lands before slice 01 and may revise any decision here; this file dates each revision. | Confirmed, request. The card asked for research before DISCUSS; on 2026-12-03 the developer launched DISCUSS first, knowing research had not run. **Met 2026-12-03:** `docs/research/retrospect/retrospective-practices-canonical-sources.md`, checked by an evidence review and a source fetch. Keeps value stream mapping and the blameless postmortem; adapts the fishbone, 5 Whys, two DORA measures, constraint-first ordering, Derby and Larsen's stage order and Little's Law; rejects the Flow Framework, lean wastes and formal causal methods. |
 | D2 | **The span** is a feature, a card, or the last N days, named by the developer. | Confirmed, request step 1. |
 | D3 | **The records read**: commits and their timing, merged pull or merge requests and the fix-ups after each, pipeline durations and failure rates, the card's timeline, the nWave execution log, and session transcripts. | Confirmed, request step 1. |
 | D4 | **The run reads transcripts on this machine and takes only numbers from them**: durations and counts, never a quoted word, on the board, in a CLAUDE.md note, in a card or in the printed report. | Confirmed, developer, 2026-12-03 ("Read; numbers only"). |
 | D5 | **A finding whose fix belongs to another repo goes to that repo's board, on a yes**, and only where that repo's `CLAUDE.md` records its board. | Confirmed, developer, 2026-12-03. |
 | D6 | **Where the other repo records no board, the plan prints the finding with its target repo named**, and the run writes nothing there. | Proposed: the developer's answer named the condition, not what happens otherwise. |
 | D7 | **It runs on request.** A scheduled run at each feature's close is out of scope. | Confirmed, request (Open questions, *Cadence*). |
-| D8 | **Every cause carries the numbers behind it and the command that reproduces them**, and causes rank by time lost. | Confirmed, request steps 1–2 and Done when. |
+| D8 | **Every cause carries the numbers behind it and the command that reproduces them**, and causes rank by time lost. *Refined by research, 2026-12-03:* only measured hours rank; a cause without them prints unranked; each drill step cites a record or prints `unmeasured`. | Confirmed, request steps 1–2 and Done when. |
 | D9 | **A suggestion that names no specific change fails the run.** A specific change names what changes and where — a rule line, a pipeline stage, a standing grant, a skill — and its estimate comes from the step 1 measurement. | Confirmed, request step 3 and Done when. |
-| D10 | **Every plan step carries a route and a measure**: what the next retrospective reads to tell whether the step worked. | Confirmed, request step 4 and Done when. |
+| D10 | **Every plan step carries a route and a measure**: what the next retrospective reads to tell whether the step worked. *Refined by research, 2026-12-03:* prefer a standard measure — flow efficiency, or DORA's rework and change fail rates as labelled proxies — compared with the next span, never set as a target. | Confirmed, request step 4 and Done when. |
 | D11 | **Nothing is written without a yes**: no CLAUDE.md note, skill fold, card or comment. | Confirmed, request step 5 and Done when. |
 | D12 | **A cause already open on the board joins that card** instead of becoming a new one. | Confirmed, request Done when. |
-| D13 | **Findings name a system, a rule or a missing check, never a person or a session.** | Confirmed, request (blameless postmortem). |
-| D14 | **The report states its limits**: what it counted without reading, what its hours include, and what one data point cannot show. | Confirmed, request step 6. |
+| D13 | **Findings name a system, a rule or a missing check, never a person or a session.** Each is a *contributing cause*, never a *root cause*, in a line of the form *system — how it cost time — the change*. | Confirmed, request (blameless postmortem); the term, developer, 2026-12-03 ("Contributing cause"), departing from the card's "root"; the line form, research. |
+| D14 | **The report states its limits**: what it counted without reading, what its hours include, and what one data point cannot show. *Extended by research, 2026-12-03:* every hours-saved estimate is a forecast from one span; how touch time was derived from timestamps; which causes went unranked. | Confirmed, request step 6. |
 | D15 | **GitHub and GitLab ship together**, both forges' mechanics from `phil:issue-board`; every `glab` call names its host. | Confirmed, repo rule (CLAUDE.md, *Build path*). |
 | D16 | **It composes prose for the board**, so it names `rules/writing.md` and ships a fixture that fails without that citation; it rewrites no human's words it quotes from a card. | Confirmed, repo rule (CLAUDE.md, *Board surfaces that compose prose*). |
 | D17 | **Its approval ask follows the decision-request standard.** | Confirmed, repo rule (`skills/shared/decision-request.md`; `check-decision-request-reference.py`). |
@@ -157,6 +160,8 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 | D20 | **The skill carries this plugin's routing table and *found twice* rule as defaults**; a repo's own `CLAUDE.md` overrides them where it records its own. | Confirmed, developer, 2026-12-03 ("Built-in defaults"). Both exist only in this plugin's `CLAUDE.md`; three other repositories on this machine carry neither. |
 | D21 | **Hours are wall-clock**, and the report says they include nights and weekends. No working day is modelled. | Confirmed, developer, 2026-12-03 ("Wall clock, stated"). |
 | D22 | **Nothing from the measured repo beyond counts reaches this public repo**: no feature name, host or quoted line, in fixtures, research or commit messages. | Proposed, following issue 77's own stripping and D4. |
+| D23 | **The drill stops at the first answer naming a change the developer controls**, not the deepest; that answer supplies D9's specific change. | Confirmed, developer, 2026-12-03 ("First fixable answer"). Research: Card's critique of the most distal link (BMJ Qual Saf, 2017), plus the research's own inference. |
+| D24 | **The report runs measure, causes, drill, plan, limits**, after Derby and Larsen's stages. | Proposed, research. |
 
 ## Wave: DISCUSS / [REF] Open questions
 

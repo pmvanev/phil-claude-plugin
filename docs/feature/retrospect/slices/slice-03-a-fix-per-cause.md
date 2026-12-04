@@ -4,12 +4,14 @@
 where, with the time it saves estimated from the measurement; a suggestion that names no specific
 change fails the run.
 
-Story US-03 · Decisions D1, D9, D13.
+Story US-03 · Decisions D1, D9, D13, D23.
 
 ## IN scope
 - One suggestion per cause, naming a rule line, a pipeline stage, a standing grant or a skill.
 - The estimate, citing the measurement it came from.
-- The drill to a root a note or a card can fix, as the research precursor renders it (5 Whys, D1).
+- The drill, branching 5 Whys, stopping at the first answer naming a change the developer controls (D23).
+- Each finding a contributing cause, never a root cause, in the line form *system — how it cost time — the
+  change* (D13).
 - Fixture: a suggestion such as "improve CI" fails the run (AC3.1).
 
 ## OUT of scope
