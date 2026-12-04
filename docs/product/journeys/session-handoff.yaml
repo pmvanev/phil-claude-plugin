@@ -29,6 +29,12 @@ steps:
       Snapshot containing non-derivable state plus pointers, a timestamp, and a tree fingerprint
       (commit SHA + dirty-state)
     emotion: relief — the reasoning is held somewhere other than in my head
+  - id: locate
+    action: >
+      Kai names the card. The tool finds the card's worktree by its folder name and moves the
+      session in, so the bootstrap reads that worktree's snapshot. Naming no card skips this step.
+    output: The session standing in the card's worktree, or a stated reason it stayed put
+    emotion: not supplied
   - id: bootstrap
     action: >
       A new session reads the snapshot and checks the fingerprint against the current tree
@@ -90,6 +96,21 @@ error_paths:
     recovery: >
       Surface that the board is world-readable before writing there; prefer the local surface for
       in-flight detail and let the forge carry only what others need (anxiety C)
+  - step: locate
+    failure: No worktree for the named card exists, or the argument names no card in this repo
+    recovery: Say so, then bootstrap where the session stands
+  - step: locate
+    failure: The card's worktree is locked, perhaps by another live session
+    recovery: Quote the lock's reason and enter only on Kai's yes; a no bootstraps where the session stands
+  - step: locate
+    failure: Several worktrees match the card
+    recovery: List each with its branch and lock and ask which; no pick bootstraps where the session stands
+  - step: locate
+    failure: The worktree tool refuses to enter
+    recovery: Quote the refusal and bootstrap where the session stands
+  - step: locate
+    failure: The snapshot read where the session stands belongs to another card's worktree, or to none
+    recovery: Name both cards, or say the snapshot's card is unknown, derived from the folder and branch names
   - step: bootstrap
     failure: Tree fingerprint no longer matches — the snapshot is stale
     recovery: >
