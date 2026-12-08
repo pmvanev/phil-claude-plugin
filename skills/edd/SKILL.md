@@ -1,6 +1,6 @@
 ---
 name: edd
-description: Skill bundle for phil:edd command — Expectation-Driven Development, after Andrea Laforgia's protocol. Captures intent as expectations checked for coverage, size and risk; delegates the build to nwave or phil:work; gathers executed evidence for every expectation, from someone other than the builder, unless the developer trusts the tests for the checkable ones or spot-checks one no agent can run; has an independent adversary review the work; puts evidence and findings to the developer to accept, reject, challenge or stop; then pins every accepted expectation with a test and reviews and repairs the code with this plugin's own skills.
+description: Skill bundle for phil:edd command — Expectation-Driven Development, after Andrea Laforgia's protocol, run in stages. Expectations captures intent, checked for coverage, size and risk; Classify decides each one's evidence and whether to trust the tests for the checkable ones; Build delegates to nwave or phil:work; Evidence gathers executed evidence from someone other than the builder, or the developer's spot-check where no agent can run it; Review sends an independent adversary at the work; Adjudicate puts evidence and findings to the developer to accept, reject, challenge or stop; Stabilize pins every accepted expectation with a test and reviews the code; Repair offers the advisories to this plugin's own skills; Document writes the trail.
 ---
 
 # EDD — Expectation-Driven Development
@@ -14,13 +14,38 @@ This is the **expectation-driven sibling to `phil:work`**, the general contracto
 (preserve behaviour and hit a checkable goal). Each step reads the standard it applies, where it
 applies it.
 
-> **The full flow.** CAPTURE (intent → expectations, checked for coverage, size and risk) → CLASSIFY
-> (which kind of evidence) → OPT-OUT (trust the tests for the checkable ones this run?) → BUILD
-> (delegate to one engine, inherit its oracle) → EVIDENCE (executed, producer ≠ builder, for every
-> expectation not opted out) → REVIEW (an independent adversary, its findings judged) → ADJUDICATE
-> (the developer accepts, rejects, challenges or stops) → STABILIZE (pin each accepted expectation;
-> review the code) → FINDINGS (clear each blocking finding) → REPAIR (the advisories, by their owners)
-> → DOCUMENT (every run that built).
+> **The flow, by stage.** Goal → Context (both not built yet) → **Expectations**: CAPTURE →
+> **Classify**: CLASSIFY, OPT-OUT → Tracer (opt-in, not built yet) → **Build**: BUILD →
+> **Evidence**: EVIDENCE → **Review**: REVIEW → **Adjudicate**: ADJUDICATE → **Stabilize**:
+> STABILIZE, FINDINGS → **Repair**: REPAIR → **Document**: DOCUMENT.
+
+---
+
+## The stages
+
+Each stage groups the steps below it, in this order. A stage *not built yet* has no step; the work
+that builds it lands there.
+
+| Stage | Steps | Owner | Starts from | Hands on | Source |
+|---|---|---|---|---|---|
+| **Goal** | not built yet | developer decides, agent asks | the request | the end behind it, and why | plugin |
+| **Context** | not built yet | agent gathers, developer answers | the goal | the code it touches; a feasibility verdict back to Goal | plugin |
+| **Expectations** | CAPTURE | developer writes, agent checks | the intent | the confirmed list, risk-ordered, every line labelled | article step 1 |
+| **Classify** | CLASSIFY, OPT-OUT | developer decides | the confirmed list | the classification table, trusted rows marked | plugin |
+| **Tracer** (opt-in) | not built yet | agent builds, developer judges | the riskiest expectations | a revised list | plugin |
+| **Build** | BUILD | agent: the engine | the list in risk order, with the table | the built work, `base` and `oracle_result` | article step 2 |
+| **Evidence** | EVIDENCE | agent other than the builder; the developer for a spot-check | the built work and the table | executed evidence per expectation | article step 3 |
+| **Review** | REVIEW | agents: reviewer and judge | the built work, the intent and the evidence | judged findings, attached to their expectations | article step 4, mitigation |
+| **Adjudicate** | ADJUDICATE | developer | the evidence and its findings | a verdict per expectation | article steps 4–5 |
+| **Stabilize** | STABILIZE, FINDINGS | agent pins, developer clears blockers | the accepted expectations and `base` | pins, and every blocker fixed or waived | article step 6 |
+| **Repair** | REPAIR | agent, under each skill's own gate | the advisory findings | each repair run or skipped | plugin |
+| **Document** | DOCUMENT | agent writes, developer approves | every record above | the trail and the evolution summary | article step 7 |
+
+**An engine with its own review replaces stages.** nwave and `phil:work` replace none. With
+`phil:code` as the engine (planned; BUILD cannot select it yet), its walking skeleton replaces Tracer; Build expands into its
+Design, Plan, Specs, Build and Deliver; Evidence and Review adopt its evidence and its reviews;
+Stabilize pins only the accepted expectations it wrote no spec for; and Repair is skipped, since it
+refactors and reviews the code. Every other stage stands with any engine.
 
 ---
 
@@ -34,6 +59,13 @@ applies it.
    (a real run or render captured verbatim, not a description) and produced by an agent that is
    **not** the builder; the **developer** adjudicates. A hand spot-check is the one description
    allowed: the developer's own observation, never an agent's.
+
+---
+
+## Safety rules
+
+Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/safety.md` before the first step: it summarises the
+rules every step holds.
 
 ---
 
@@ -73,6 +105,8 @@ Derive a kebab-case `<slug>` from the intent for the trail path `docs/edd/<slug>
 DOCUMENT writes the trail, once BUILD has started.
 
 ---
+
+**Stage: Expectations.**
 
 ## CAPTURE — intent → expectations
 
@@ -114,6 +148,8 @@ Proceed only once the list is confirmed.
 
 ---
 
+**Stage: Classify** — CLASSIFY, then OPT-OUT.
+
 ## CLASSIFY — which kind of evidence
 
 Classification decides what each expectation's evidence must show.
@@ -142,13 +178,8 @@ stops anything in this run from exercising it. Both kinds take evidence away fro
 neither is this skill's call.
 
 **Test two patterns against a stated reason before accepting it.** Read
-`${CLAUDE_PLUGIN_ROOT}/rules/test-patterns.md` before classifying: it names two patterns that make a
-hard-to-assert output checkable. A **property-based test** asserts a rule over generated inputs where
-no single example captures it. An **approval test** pins a large output: a human reads it once, and
-every later run is a diff. Neither captures a subjective judgment such as "helpful", but both remove
-"too large or too varied to assert" as a reason — an expectation either one can assert is checkable.
-**An approval test's first approval is still a human read**: name it in the classification table as
-the step before any diff means anything.
+`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/classify.md` before classifying: a property-based test
+or an approval test can make a hard-to-assert output checkable.
 
 Produce a **classification table**: each expectation → `checkable` (with the engine, its native
 oracle, and `approval test` where one pins it), `qualitative` (with the developer's concrete reason),
@@ -190,6 +221,8 @@ out, whatever the answer:
 
 ---
 
+**Stage: Build.**
+
 ## BUILD — delegate to one engine, inherit its oracle
 
 Record the commit the build starts from as `base`: STABILIZE reviews every file changed since it.
@@ -230,6 +263,10 @@ evidence the rebuild invalidated no longer stands. Once the developer has adjudi
 re-enters STABILIZE over everything changed since `base`. A waiver stands only while the content it
 waived is unchanged.
 
+---
+
+**Stage: Evidence.**
+
 ## EVIDENCE — executed evidence for every expectation not opted out
 
 Every expectation not trusted to the tests gets executed evidence from the non-builder producer, in
@@ -237,6 +274,10 @@ the risk order CAPTURE set — or, for one not executable in the loop, the devel
 Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/evidence.md` before gathering any evidence: it holds
 the steps in order — reuse, commission, reject narration, a producer that cannot run — and the
 dispatch contract.
+
+---
+
+**Stage: Review.**
 
 ## REVIEW — an independent adversary attacks the work
 
@@ -246,6 +287,10 @@ before dispatching anything: it holds the curated input, the two dispatches, the
 verdict, and where each confirmed finding goes. The reviewer never sees the builder's reasoning, and
 each finding gets its own fresh judge. A judge-confirmed `major` blocks done until FINDINGS clears it.
 The review advises; the developer decides every verdict.
+
+---
+
+**Stage: Adjudicate.**
 
 ## ADJUDICATE — the human decides
 
@@ -277,26 +322,19 @@ what they meant.
   report the run not done while any expectation stands rejected. Grade the final state, not the
   effort. The developer may stop instead: the reject stands, recorded.
 - **challenge** → the evidence is not enough; the thing itself was never judged, so a challenge is
-  not a reject. The developer names the scenario to run, or an expectation to add.
-  - A challenge commissions evidence for the named scenario and rebuilds nothing. The producer
-    receives it as `scenario`; the evidence goes through EVIDENCE's steps and returns to this ask with
-    its findings already attached; REVIEW does not re-run, since nothing was rebuilt.
-  - A challenge on a spot-checked expectation asks the developer to spot-check the named scenario.
-  - A challenge that adds an expectation sends it through CLASSIFY, labelled `you wrote`, into its
-    place in the risk order; it gets evidence whatever OPT-OUT said, since the opt-out never saw it.
-    Before its ask, re-run REVIEW with the added expectation in its intent.
-  - A challenge may be a rewording that tightens a vague expectation. The new wording is the
-    developer's — `you wrote`, or `you edited` if it started from a suggestion — and goes back through
-    CLASSIFY; its earlier evidence no longer stands. It gets evidence whatever OPT-OUT said, and REVIEW
-    re-runs with the new wording in its intent, before its next ask.
-  - A reply that the evidence does not show this expectation — the wrong scenario, irrelevant reused
-    evidence — is a challenge: commission fresh evidence and rebuild nothing.
+  not a reject. The developer names the scenario to run, or an expectation to add. Read
+  `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/adjudicate.md` before acting on a challenge, or on a
+  reply that the evidence does not show this expectation: it holds what each commissions.
 - **stop** → end the run. Record every standing reject, challenge and unproven expectation as it
   stands, write the trail, and report the run **not done**. A stop over an unproven expectation is
   reported not done, the expectation recorded as unproven.
 
 A reject or challenge re-asks only on new evidence. After a second reject or a second challenge on the
 same expectation, say so in the next ask and recommend stop; the developer may go on.
+
+---
+
+**Stage: Stabilize** — STABILIZE, then FINDINGS.
 
 ## STABILIZE — pin every accepted expectation, then review the code
 
@@ -332,26 +370,13 @@ and evidence in the context block:
 - a `must-fix` from `phil:ux-review`;
 - an accepted expectation, or a row trusted to the tests, that no test pins.
 
-Three answers, `fix`, `waive` and `stop`, each with its cost:
+The developer answers `fix`, `waive` or `stop`. Read
+`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/findings.md` before putting a finding, or listing the
+`minor` and `nit` findings when none blocks: it holds each answer's cost, and how a finding recurs.
 
-- **fix** — route the finding to the engine and follow BUILD's rebuild rule; costs a rebuild, a
-  re-review, a re-ask of every expectation the change touched, and STABILIZE again. A fix whose change
-  touches only test and approved-output files is not a rebuild — an unpinned expectation's pin, or a
-  weak pinning test split — and STABILIZE re-checks the pins and re-reviews the changed tests. A
-  finding from `phil:review-code` or `phil:ux-review` never clears on the engine's word: STABILIZE's
-  re-run clears it only when the re-run does not reproduce it.
-- **waive** — take the developer's reason; record the finding, the reason and a timestamp. The finding
-  no longer blocks done while its span is unchanged.
-- **stop** — end the run not done, with the finding recorded as standing.
+---
 
-An accepted expectation spot-checked by hand, which no test can pin here, comes to FINDINGS too, with
-only `waive` and `stop`: no fix can pin it, so the developer decides, by name, to finish without one.
-
-Treat a finding in a later review as the same finding when it names the same file, the same mechanism
-and the same offending content — never by line numbers, which every fix shifts: it keeps its fix-round count, and a waived one stays waived. After a second
-fix round on the same finding, offer only `waive` and `stop`: the engine has failed it twice. List the
-confirmed `minor` and `nit` findings from REVIEW after the blockers; the developer may send any of them
-to the engine as a `fix`, and the record keeps each one either way.
+**Stage: Repair.**
 
 ## REPAIR — the advisories, by the skills that own them
 
@@ -361,31 +386,21 @@ plugin skills that own them, so line numbers stop moving only after every blocke
 each skill's argument and gate, and the clean-tree rule. Each repair runs only on the developer's `run`,
 and the record keeps every repair offered, run or skipped.
 
+---
+
+**Stage: Document.**
+
 ## DOCUMENT — living documentation (every run in which BUILD started)
 
 Write the trail under `docs/edd/<slug>/` for every run in which BUILD started, opt-out runs
 included. If that directory already exists, append the date to the slug: never overwrite an earlier
 trail; a run stopped over a standing reject writes the trail too, its verdicts included. Compose it and review its
-prose before anything is written to disk:
+prose before anything is written to disk: `expectations.md`, `evidence/`, `verdicts.md` and
+`stabilize.md`, and a durable summary at `docs/evolution/<date>-<slug>.md`, creating `docs/evolution/`
+if absent.
 
-```
-docs/edd/<slug>/
-  expectations.md   # each expectation + provenance + classification and its reason or blocker + routing + `trusted to the tests`
-  evidence/         # the captured EXECUTED artifacts (verbatim) with their reproduce commands, one per expectation that has one
-  verdicts.md       # per expectation: accept, reject, unproven (stopped), dropped by the developer (with their reason),
-                    #   `trusted to the tests`, or a hand spot-check and its verdict
-                    #   + timestamp + evidence reference; each challenge and the evidence it brought;
-                    # the review's label, verdict and raised/confirmed/refuted counts; each confirmed finding,
-                    #   and each waiver — FINDINGS' or DOCUMENT's fitness — with its reason and timestamp
-  stabilize.md      # per accepted expectation and trusted row, the pinning test that pins it, `pinned, not run here`, or `pinned by nothing`
-                    #   and why; every phil:review-code and phil:ux-review finding, blocking or advisory, every
-                    #   `consider` included; each repair offered, run or skipped
-```
-
-and a durable summary at `docs/evolution/<date>-<slug>.md`, creating `docs/evolution/` if absent.
-
-Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/document.md` before composing: it holds the standards
-to read, how `phil:red-team-prose` runs over the drafts, and what it may touch.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/document.md` before composing: it holds the trail's
+layout, the standards to read, how `phil:red-team-prose` runs over the drafts, and what it may touch.
 
 Report a summary naming, per expectation, the verdict and the evidence it rested on — or that it was
 trusted to the tests, or dropped by the developer — and the test that now pins it.
@@ -394,57 +409,11 @@ A run that stops before BUILD writes **none** of this.
 
 ---
 
-## Safety rules
-
-- **Evidence by default.** Every expectation gets executed evidence, except a checkable one the
-  developer trusts to the tests and one the developer spot-checks by hand because no agent can run it
-  here or the agent has twice failed to. A qualitative expectation, or one an approval test pins, is
-  never trusted to the tests.
-- **The honesty rule in CLASSIFY.** Default checkable; mark qualitative, or not executable in the
-  loop, only on a concrete reason the developer gives or a blocker the developer confirms.
-- **Inherit, never re-implement.** Delegate the build and inherit the engine's oracle; run no check
-  of your own in its place. A red oracle blocks done.
-- **Executed evidence, producer ≠ builder, the developer adjudicates.** Narration is never
-  evidence — a pass count included; the producer re-runs reused evidence; a rejected expectation
-  blocks done.
-- **The adversary advises; the developer decides.** A judge-confirmed `major`, after the judge's
-  correction, blocks done until FINDINGS clears it by fix or a named waiver; no reviewer output is a
-  verdict, and a draft signal is never a verified pass.
-- **Every loop ends.** A second red oracle, narrated return, cannot-run, fix round or prose fix round,
-  and a second consecutive unanswered ask, each go to the developer or end the run; every ask offers
-  `stop`; a reject or challenge re-asks only on new evidence. Nothing re-commissions or rebuilds
-  forever.
-- **Pinned, reviewed and repaired to this plugin's standards.** Every accepted expectation is pinned
-  by a test the engine writes to `rules/testing.md`, or blocks done — a spot-checked one until the
-  developer waives it by name. `phil:review-code`'s Priority 1 findings, its Priority 6 findings on
-  pinning tests, and `phil:ux-review`'s `must-fix` findings block done until FINDINGS clears them, a
-  fix only on a re-run that does not reproduce the finding. Repairs run after every blocker clears,
-  never over a pinning test with a skill that changes what it asserts.
-- **Keep the developer's words, and the evidence.** A `you wrote` or `you edited` line stays as the
-  developer wrote it, untouched by this skill and by a prose review; every file under `evidence/`
-  stays byte-identical to its capture.
-- **Compose to this plugin's writing standards.** Every document this skill composes — never the
-  evidence — passes `phil:red-team-prose` before it reaches disk; a `[fitness]` finding blocks done
-  until rewritten or waived by name.
-- **Report honestly.** Grade the final state, not the effort. Report the run not done while any
-  expectation is unmet or unproven.
-
----
-
 ## Self-test (regression gate)
 
-`skills/edd/self-test/` holds golden fixtures pinning these behaviors: the opt-out covers checkable
-expectations only (01), the honesty rule in classification (02), evidence reuse (03), commission from
-a non-builder (04), narration rejection (05), blocked-done (06), the trail for every run that built
-(07), scenario evidence for a checkable expectation (08), a pass count rejected as narration (09), an
-expectation not executable in the loop (10), capture's coverage, size and risk checks (11), the
-review before any verdict (12), a challenge that rebuilds nothing (13), an unwaived major finding
-blocking done (14), a stop over a standing challenge (15), an unpinned expectation blocking done
-(16), an approval test pinned to the accepted evidence (17), a Priority 1 review finding blocking
-done while advisories go to their owners (18), a UI change audited by `phil:ux-review` (19), the
-record reviewed with the evidence and the developer's words untouched (20), an engine that cannot
-meet an expectation (21), and a challenge that tightens a vague expectation (22).
-Whenever this skill, its `references/`, `commands/edd.md`, `agents/edd-evidence-producer.md`,
-`agents/adversarial-reviewer.md` or `agents/adversarial-verifier.md` changes, drive the fixtures per
-`self-test/README.md` and confirm each produces its `expected.md` decision. Every edit here is
-non-monotonic: regression-test each change; never eyeball it.
+`skills/edd/self-test/` holds golden fixtures pinning these behaviors; its `README.md` tables each
+fixture, its situation and the outcome it pins. Whenever this skill, its `references/`,
+`commands/edd.md`, `agents/edd-evidence-producer.md`, `agents/adversarial-reviewer.md` or
+`agents/adversarial-verifier.md` changes, drive the fixtures per `self-test/README.md` and confirm
+each produces its `expected.md` decision. Every edit here is non-monotonic: regression-test each
+change; never eyeball it.

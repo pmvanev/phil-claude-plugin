@@ -1,9 +1,25 @@
 # DOCUMENT — composing the record and reviewing its prose
 
-The prose review of `skills/edd/SKILL.md`'s DOCUMENT step. Read in full before composing the trail.
+The trail's layout and prose review of `skills/edd/SKILL.md`'s DOCUMENT step. Read in full before composing the trail.
 
 Read `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` and `${CLAUDE_PLUGIN_ROOT}/rules/technical-communication.md`
 before composing: every word this skill writes into the record follows them.
+
+## The trail's layout
+
+```
+docs/edd/<slug>/
+  expectations.md   # each expectation + provenance + classification and its reason or blocker + routing + `trusted to the tests`
+  evidence/         # the captured EXECUTED artifacts (verbatim) with their reproduce commands, one per expectation that has one
+  verdicts.md       # per expectation: accept, reject, unproven (stopped), dropped by the developer (with their reason),
+                    #   `trusted to the tests`, or a hand spot-check and its verdict
+                    #   + timestamp + evidence reference; each challenge and the evidence it brought;
+                    # the review's label, verdict and raised/confirmed/refuted counts; each confirmed finding,
+                    #   and each waiver — FINDINGS' or DOCUMENT's fitness — with its reason and timestamp
+  stabilize.md      # per accepted expectation and trusted row, the pinning test that pins it, `pinned, not run here`, or `pinned by nothing`
+                    #   and why; every phil:review-code and phil:ux-review finding, blocking or advisory, every
+                    #   `consider` included; each repair offered, run or skipped
+```
 
 ## 1. Draft where the review cannot reach the developer's words or the evidence
 
