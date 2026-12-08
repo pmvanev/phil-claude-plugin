@@ -66,16 +66,36 @@ The software-crafter writes the unit tests, inside its own double loop:
 
 **"Refactored enough" is decided in three layers, never by the crafter alone:**
 
-1. **Each cycle, the crafter checks its own diff against Beck's four rules of simple design**
-   (`coding.md` §10): tests pass, intent is clear, no duplication, nothing left to remove. It checks only
-   the code that cycle touched, and BSSN keeps it from refactoring toward an imagined future. This bar is
-   "clean enough to move on", not "finished".
+1. **Each cycle, the crafter checks the code its change lands in.** It writes to every rule that applies,
+   loaded once: `coding.md`, the language rule, `testing.md` and `refactoring.md`. Its check each cycle is
+   narrower: Beck's four rules of simple design (`coding.md` §10) as the priority order, and
+   `refactoring.md`'s smell table as the triggers. The full audit against every rule is the code
+   reviewer's. BSSN keeps the crafter from refactoring toward an imagined future. This bar is "clean
+   enough to move on", not "finished".
 2. **The code reviewer judges it,** through the review loop: blocking findings are reworked, advisory
    ones go to the backlog.
 3. **The refactorer finishes it on a computed stop.** It runs `phil:refactor-loop` over the backlog and
    its own proposals, and stops when its proposer, scored against a frozen rubric, has no actionable
    proposal, or at its iteration cap. The suite stays green after every change, and no agent declares
    the loop done.
+
+**Look past the diff.** A small diff can worsen a smell already there: the tenth case added to a switch is
+one line, but it makes the switch a smell. So the check asks whether the change adds to an existing smell,
+not only whether the diff is clean. `refactoring.md` already says how: "make the change easy, then make the
+easy change", refactoring *before* the feature. The crafter refactors first, here Replace Conditional with
+Polymorphism, in a structure-only commit, then adds the case in a behaviour commit.
+
+Who does the refactoring depends on its reach:
+
+| Reach | Who | How |
+|---|---|---|
+| **Local:** inside the files the slice already touches, a few callers | the crafter | refactors first, in a structure-only commit, then adds the behaviour |
+| **Wide:** many callers, crosses a module, changes an interface other slices rely on, or collides with a parallel slice | the crafter stops and raises it | a design change: Plan inserts an enabler slice ahead of this one, run by the refactorer through `phil:refactor-loop`, with the architecture reviewer or me deciding |
+
+- **Tests before restructuring.** Every caller of the code being restructured needs tests. Where they are
+  missing, the refactorer first writes characterization tests that capture what the code does now.
+- **The reviewer looks past the diff too.** A change that worsens an existing smell without addressing it
+  is a code-review finding.
 
 So each slice's Build runs: the crafter's TDD loop, the code review, the refactorer, then a fresh reviewer
 reads the whole slice once.
@@ -289,3 +309,9 @@ yes please
 does the phil:sofware-crafter and any test designer do one pass and one code review? or does the crafter implicitely red green refactor in a loop? if so, how does it know it has sufficiently refactored ?
 
 yes please
+
+### Which rules, and past the diff
+
+do we want to check the diff just agains Beck's four rules or agains all coding rules in this repo? also there are cases where just looking at the diff might not be enough. sometimes adding new code makes us tidy up existing code in order to make our additions makes sense. for instance, we might add the 10th switch in switch case and decide at that point that the big switch case is a smell and we should refactor it using a fowler style refactoring of all the code that uses it - perhaps replacing it with polymorphism or something like that ...
+
+yes
