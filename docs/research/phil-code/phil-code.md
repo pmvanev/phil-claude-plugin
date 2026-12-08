@@ -100,25 +100,53 @@ With all four carved out, `phil:edd` and `phil:code` differ only in who builds. 
 shared skills around any engine (nWave, `phil:work` or `phil:code`); `phil:code` runs Design, Plan, Specs,
 Build and Deliver between them.
 
-## phil:code's agents
+## The agents
 
-`phil:code` brings its own agents, each held to this plugin's rules rather than nWave's:
+Three sources shaped this list: Bryan Finster's [dev-team](https://devteam.bryanfinster.com/), nWave, and
+Andrea Laforgia's [claude-code-agents](https://github.com/andrealaforgia/claude-code-agents/tree/main). All
+three hold one principle: **whoever makes a thing never checks it.** Each maker below has a checker.
 
-| Agent | Stage | Rules it applies |
+### Makers
+
+| Agent | Stage | Why |
 |---|---|---|
-| Architect: three or four options, ranked | Design | `architecture.md`, BSSN, `modern-software-engineering.md` |
-| Architecture reviewer | Design | `architecture.md`, BSSN, `modern-software-engineering.md` |
-| Delivery designer | Design, Deliver | `continuous-delivery.md`, `ci-pipelines.md`, `ci-runners.md`, `iac.md`, `terraform.md` |
-| Delivery reviewer, through `phil:review-ci` | Design | `continuous-delivery.md`, `ci-pipelines.md`, `iac.md` |
-| Design adversary: the pieces mesh, nothing skipped | Design | `phil:adversarial-reviewer` and `phil:adversarial-verifier` |
-| Slice planner: slices, order and dependency graph | Plan | `stories.md`, BSSN |
-| Slice reviewer | Plan | `stories.md` |
-| Spec writer: executable specs from expectations | Specs | `testing.md`, `test-architecture.md`, `test-patterns.md`, `stories.md` |
-| Test reviewer: right thing tested, fails first | Specs | `testing.md`, `test-architecture.md` |
-| Software crafter: double-loop TDD | Build | `coding.md`, `clean-craftsmanship.md`, `testing.md`, `refactoring.md`, the language rules |
-| Code reviewer: practices, security, coverage | Build | `coding.md`, `security.md`, `testing.md` |
-| Refactorer | Build | `refactoring.md`, `refactoring-catalog.md` |
-| Deliverer: ships through the project's route | Deliver | `continuous-delivery.md`, `ci-pipelines.md` |
+| `goal-clarifier` | Goal | Draws out the end behind a request that names a means. Laforgia's problem-analyzer "produces problem understanding only"; Finster's product manager clarifies requirements. Shared with `phil:edd` (#143). |
+| `context-gatherer` | Context | Reads the code, the architecture and the delivery setup, and returns a feasibility verdict. Finster's codebase-recon writes a record "that other agents consume", which is the shared-file pattern above. Shared with `phil:edd` (#136). |
+| `expectation-writer` | Expectations | Drafts candidate expectations and their mockups, and checks each for precision and count; the developer confirms every one. nWave's product owner and Laforgia's story writer each own this step. Shared with `phil:edd` (#138). |
+| `architect` | Design | Ranks three or four options against `architecture.md` and BSSN. All three sources have one. |
+| `ci-cd-crafter` | Design, Deliver | Designs the pipeline, the IaC and the release route, then ships each slice through them. nWave's platform architect spans both design and delivery the same way. |
+| `slice-planner` | Plan | Cuts the work into vertical slices, orders them and draws the dependency graph. Laforgia's story writer slices by Elephant Carpaccio; Finster's `/plan` decomposes into vertical slices. Neither makes the architect do it. |
+| `test-crafter` | Specs | Writes executable specs from the expectations, in domain language. nWave's acceptance designer and Finster's QA engineer own this, apart from the crafter, so the code never writes its own oracle. |
+| `software-crafter` | Build | Builds each slice by double-loop TDD to `coding.md` and `testing.md`. |
+| `refactorer` | Build | Refactors under green tests, reusing the `phil:refactor-loop` agents. Laforgia gives REFACTOR to a separate clean-coder; Finster keeps "code-modifying agent personas" apart from the software engineer (ADR 29). |
+| `researcher` | Design, any stage | Finds the canonical pattern for the thing being built, and runs a spike when a plan's feasibility is in doubt. nWave has both a researcher and a spike; the architect shouldn't guess. |
+
+### Checkers
+
+| Agent | Checks | Why |
+|---|---|---|
+| `architecture-reviewer` | `architect` | Catches over-engineering and duct tape against `architecture.md`, BSSN and `modern-software-engineering.md`. Finster's design critic and nWave's architect reviewer. |
+| `ci-cd-reviewer` | `ci-cd-crafter` | Checks the delivery design through `phil:review-ci`. nWave's platform reviewer; Laforgia's devops-evaluator. |
+| `design-adversary` | the whole design | Checks that architecture, code design and delivery mesh, and that nothing was skipped. Finster's strategic critic. Reuses `phil:adversarial-reviewer` and `phil:adversarial-verifier`. |
+| `slice-reviewer` | `slice-planner` | Checks each slice against `stories.md`, its size, and that parallel slices don't collide. Finster's parallelization and acceptance-test critics. |
+| `test-reviewer` | `test-crafter` | Checks that each spec tests the right thing and fails first, against `testing.md`. Laforgia's test-design-reviewer scores Farley's eight properties; Finster runs test-review and test-smell-review. |
+| `code-reviewer` | `software-crafter`, `refactorer` | Checks practices and coverage against `coding.md`, `testing.md` and the language rules. Every source has one. |
+| `security-reviewer` | `software-crafter`, `ci-cd-crafter` | Checks `security.md` across code and pipeline. Finster and Laforgia both keep security apart from the general code review, since it needs its own depth. |
+| `acceptance-examiner` | the delivered software | Validates expectations: gathers evidence without seeing the builder's reasoning, and hands the verdicts to me. Finster's source-blind acceptance examiner; nWave's user examiner. Reuses `phil:edd-evidence-producer`. Shared with `phil:edd`. |
+| `doc-reviewer` | every document | Checks each document against `writing.md`. Finster's tech writer; nWave's documentarist. |
+
+### Not agents
+
+- **The conductor is the `phil:code` skill, not an agent.** Finster keeps one orchestrator as the only
+  thing that spans stages. In Claude Code that is the main session running the skill: it dispatches each
+  agent and keeps their transcripts out of its context.
+- **UX designer and UX reviewer, only for UI work.** Finster and nWave have both. `phil:ux-review` and
+  `rules/ux.md` already cover the review; add the agents when a UI feature needs them.
+- **Legacy safety net, inside `refactorer`.** Laforgia's legacy-code-analyzer writes characterization tests
+  before touching untested code. Tidy-first needs the same, but as a step the refactorer takes, not a
+  separate agent.
+- **No troubleshooter yet.** nWave has one. Add it when a failing build or delivery outgrows the crafter's
+  own debugging.
 
 ## Open questions
 
@@ -170,3 +198,11 @@ do we have test reviews explicitely written into our spec/distill stage? do we h
 do we have code reviews and refactors written inout our build stage?
 
 if not, let's make sure we mention that. let's also clear the old content in phil-code and stick to just what I have talked about today
+
+### The agents
+
+following the examples from https://devteam.bryanfinster.com/ and nwave and https://github.com/andrealaforgia/claude-code-agents/tree/main , what agents are implied by the workflow I'm going for with phil-code?
+
+make a list and explain your rationale briefly for each one in phil-code.md
+
+I will definitely have a software-crafter and test-crafter . I'll have a code-reviewer. I'll have a ci-cd-crafter. I'll have an architect, context-gatherer, goal-clarifier. anything else?
