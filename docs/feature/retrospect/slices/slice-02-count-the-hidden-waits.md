@@ -10,7 +10,8 @@ Story US-02 · Decisions D3, D4, D14, D22.
 - The nWave execution log, where the repo has one.
 - `CLAUDE.md` and pipeline-file commits inside the span, as a cause: rules changed under the delivery.
 - Planning-document sizes over the span.
-- Steps that closed only on a schedule, from the log and the pipeline schedules.
+- Steps that closed only on a schedule, from the log and the pipeline schedules. *Measured as roadmap
+  phases left open while later phases ran (D29), which replaced D26's schedule match.*
 - Transcripts in `~/.claude/projects/`, read on this machine, yielding durations and counts only (D4).
 - No transcripts on this machine: the report says those waits went uncounted (AC2.3).
 - Fixture: a transcript holding a distinctive phrase, which no output carries (AC2.2).

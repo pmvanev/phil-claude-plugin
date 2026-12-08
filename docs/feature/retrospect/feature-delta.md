@@ -163,7 +163,10 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 | D23 | **The drill stops at the first answer naming a change the developer controls**, not the deepest; that answer supplies D9's specific change. | Confirmed, developer, 2026-12-03 ("First fixable answer"). Research: Card's critique of the most distal link (BMJ Qual Saf, 2017), plus the research's own inference. |
 | D24 | **The report runs measure, causes, drill, plan, limits**, after Derby and Larsen's stages. | Confirmed, developer, 2026-12-04; proposed by the research. |
 | D25 | **A date window, `--from` and `--to`, clips any span**, and the report states it. Every join rule stays, so no real merge is dropped. | Confirmed, developer, 2026-12-08, over narrowing the join to closing merges and branch names. Slice 01's dogfood found a card's span sweeping in 93 merge requests that only mentioned it. |
-| D26 | **A step waited on a schedule when it closed over 2 h after its last event and within 1 h of a scheduled pipeline ending**; those hours rank, and the limits call the rule a heuristic. | Confirmed, developer, 2026-12-08, over counting scheduled runs without hours. Slice 02's dogfood found it matches nothing on the feature behind issue 77; see *Built*. |
+| D26 | ~~**A step waited on a schedule when it closed over 2 h after its last event and within 1 h of a scheduled pipeline ending**.~~ **Replaced by D29.** | Confirmed, developer, 2026-12-08; replaced the same day after slice 02's dogfood found it matched nothing on the feature behind issue 77. |
+| D27 | **A merge is a fix-up when its branch begins `fix`, `bugfix` or `hotfix`**, beside the title, bug-label and bug-card rules. | Confirmed, developer, 2026-12-08, on the recommendation. The feature behind issue 77 names every fix by its branch: the rule finds 27 fix-ups against issue 77's about 25, and passes every slice merge. It replaced the brief's file-overlap rule, which needed one more read per merge. |
+| D28 | **A fix merge whose branch name repeats or extends an earlier fix's joins that fix**, and a fix that took more than one merge is a cause, ranked by the later merges' touch time. It measures issue 77's *every fix took the full bugfix flow*. | Confirmed, developer, 2026-12-08, on the recommendation. |
+| D29 | **A roadmap phase left open while a later phase started and finished inside it is a wait**, ranked by the hours from the first later phase's start to the holding phase's close, each hour counted once where phases nest. The report names the scheduled runs in the span and never claims they caused it. | Confirmed, developer, 2026-12-08, on the recommendation, replacing D26. It measures issue 77's *several slices sat current at once, waiting on cron* from the log alone. |
 
 ## Wave: DISCUSS / [REF] Open questions
 
@@ -359,6 +362,13 @@ developer wants the write ordering of slice 05 explored.
   flow and the cron waits leave no record a script can read; fix-ups need a rule that matches how this
   repo names its fixes; and the waits on the developer last only as long as the transcripts do. Even windowed, 69 merge requests
   joined the card against issue 77's 8 slice merges and about 25 fixes: mentions still over-include.
+
+- **Slice 02, the three gaps, 2026-12-08, 1.48.0.** D27 to D29, and the D26 rule removed. Rerun over
+  the same window (counts only, D22): 27 fix-ups, where slice 02 found 2; 27 fix merges forming 19 fixes,
+  4 of them taking more than one merge and one taking 6; and one phase held open 68.9 h across 2 later
+  phases, with 13 scheduled runs in the span. **Five of issue 77's six causes now show.** The sixth,
+  waits on the developer, stays uncounted for that window, because its transcripts are deleted; the
+  report says so.
 
 ## Wave: DISCUSS / [REF] Slice briefs
 
