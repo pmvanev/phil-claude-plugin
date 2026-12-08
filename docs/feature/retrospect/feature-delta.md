@@ -363,7 +363,8 @@ developer wants the write ordering of slice 05 explored.
   repo names its fixes; and the waits on the developer last only as long as the transcripts do. Even windowed, 69 merge requests
   joined the card against issue 77's 8 slice merges and about 25 fixes: mentions still over-include.
 
-- **Slice 02, the three gaps, 2026-12-08, 1.48.0.** D27 to D29, and the D26 rule removed. Rerun over
+- **Slice 02, the three gaps, 2026-12-08, 1.49.0; main took 1.48.0 first.** D27 to D29, and the D26
+  rule removed. Rerun over
   the same window (counts only, D22): 27 fix-ups, where slice 02 found 2; 27 fix merges forming 19 fixes,
   4 of them taking more than one merge and one taking 6; and one phase held open 68.9 h across 2 later
   phases, with 13 scheduled runs in the span. **Five of issue 77's six causes now show.** The sixth,
