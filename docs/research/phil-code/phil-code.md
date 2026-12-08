@@ -176,7 +176,7 @@ should not both own those stages, so they nest:
 
 ### Shared stage skills
 
-`phil:edd` and `phil:code` share four stages, so each becomes a skill of its own that either can call:
+`phil:edd` owns four stages that other skills need too, so each becomes a skill of its own:
 
 | Skill | Stage | Today, in `phil:edd` | Cards |
 |---|---|---|---|
@@ -190,14 +190,17 @@ should not both own those stages, so they nest:
   the file instead of running the stage again.
 - **Each knows only its stage.** None names `phil:edd`, `phil:code` or the other's trail, so any caller can
   use it. `phil:work` and `phil:start` (#134) could reuse Goal and Context as well.
-- **Nested, they run once.** When `phil:edd` calls `phil:code`, it hands over its records, and `phil:code`
-  skips the stages they cover.
+- **`phil:code` reads them; it never calls them.** `phil:edd` calls the skills and hands their files to
+  `phil:code`, so each stage runs once. See "One entry point" below.
 - **Validate expectations takes an engine's evidence.** Per #132, it adopts an engine's own evidence and
   review where they cover an expectation, and gathers its own only for the rest.
 
-With all four carved out, `phil:edd` and `phil:code` differ only in who builds. `phil:edd` sequences the four
-shared skills around any engine (nWave, `phil:work` or `phil:code`); `phil:code` runs Design, Plan, Specs,
-Build and Deliver between them.
+`phil:edd` sequences the four shared skills around any engine (nWave, `phil:work` or `phil:code`);
+`phil:code` runs Design, Plan, Specs, Build and Deliver between them.
+
+**Classify is the handoff.** `phil:edd`'s Classify decides what `phil:code` writes specs for. Each checkable
+expectation becomes an executable spec the test-crafter writes before the build. A qualitative or
+not-executable one gets no spec and goes straight to Demonstrate.
 
 ### One entry point (decided 2026-12-08)
 
@@ -346,3 +349,9 @@ yes
 phil:code wont have a des like nwave does. is anything stopping agents from skipping tests or phases or reviews?
 
 yes
+
+### Bring the cards up to date
+
+are all of those cards up to date in their explanations based on what we've discussed here?
+
+update them all please
