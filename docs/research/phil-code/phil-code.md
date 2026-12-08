@@ -122,6 +122,31 @@ Specs, Build and Deliver run once per slice, in Plan's order:
 - **Change the order as you learn.** Parallel slices run in their own worktrees and sync with `main`
   often.
 
+## Enforcement without DES
+
+`phil:code` has no DES. Today two things enforce anything: CI, which runs the full suite before a merge, and
+`phil:refactor-loop`'s own cages (a computed stop, a hook that blocks test-file edits, a revert on a red
+suite). The stage order, the double TDD loop, the review loops and their cap are prose, and a prose
+instruction is not enforcement (#38).
+
+Each way an agent could cut a corner gets a small mechanism instead, most of them patterns this repo
+already runs:
+
+| An agent could… | Mechanism | Precedent here |
+|---|---|---|
+| **Skip a stage** | Run the stage order as a Workflow script, so the order is code; or keep a state file the conductor advances, with a check that each stage's output exists before the next starts. | `phil:refactor-loop`'s Workflow path |
+| **Skip a review, or move on before approval** | Each reviewer writes a verdict file naming the commit it reviewed. A script refuses the next stage or the merge when the verdict is missing, not approved, or names an older commit than the one shipping. | nWave's `des-verify-integrity`, in miniature |
+| **Skip red** | The crafter records each failing run in a log. A hook refuses edits to production code with no failing run on record for the cycle, and the code reviewer refuses a cycle with no red. | `phil:refactor-loop`'s hook guards |
+| **Weaken or delete a spec** | File ownership by hook: the software-crafter cannot edit spec files, and the test-crafter cannot edit production code. Only the test-crafter changes a spec, and the test-reviewer reviews the change. | `phil:refactor-loop`'s test-file lockbox |
+| **Skip or disable a test** | A check that fails on a new skip, xfail or only marker in the diff, or on a fall in the test count; a CI gate on coverage of changed lines. | `scripts/check-invariants.py`-style checks |
+| **Rubber-stamp a review** | Reviewers get read-only tools. A fresh reviewer reads each slice once, and the acceptance examiner checks the expectations on delivered software without seeing the source. | `phil:edd`'s evidence producer and adversarial reviewer |
+| **Never stop at the review cap** | The cap lives in the state file or the Workflow script, not the prompt. | `phil:refactor-loop`'s iteration cap |
+
+**Build the first five with `phil:code`:** the stage order, verdict files tied to the reviewed commit, the
+red log, file ownership and the skipped-test check. Each is a script or a hook, and each ships with a
+fixture it is seen to refuse, per this repo's rule for a new check. Demonstrate stays the last backstop:
+skipped work shows when an independent agent runs the expectations on delivered software.
+
 ## The split: phil:edd outside, phil:code inside
 
 The twelve `phil:edd` cards in Todo (#132 to #143, with #141 defining the stages) give `phil:edd` the
@@ -313,5 +338,11 @@ yes please
 ### Which rules, and past the diff
 
 do we want to check the diff just agains Beck's four rules or agains all coding rules in this repo? also there are cases where just looking at the diff might not be enough. sometimes adding new code makes us tidy up existing code in order to make our additions makes sense. for instance, we might add the 10th switch in switch case and decide at that point that the big switch case is a smell and we should refactor it using a fowler style refactoring of all the code that uses it - perhaps replacing it with polymorphism or something like that ...
+
+yes
+
+### Enforcement without DES
+
+phil:code wont have a des like nwave does. is anything stopping agents from skipping tests or phases or reviews?
 
 yes
