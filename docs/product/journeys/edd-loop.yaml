@@ -3,6 +3,8 @@
 # Laforgia's EDD protocol (write → hand over → evidence → adversarial review → challenge →
 # stabilize → archive); the off-ramp exit is replaced by an opt-out the record names.
 # Prior version: git show dc60f44:docs/product/journeys/edd-loop.yaml
+# Revised by DISCUSS wave, feature: edd-goal-stage (2026-12-08): a goal step before capture asks
+# for the end behind the intent and records it; a goal revised at BUILD returns to capture.
 
 id: edd-loop
 name: Prove every expectation is met with executed evidence
@@ -23,8 +25,15 @@ summary: >
 steps:
   - id: invoke
     action: Avery runs `/phil:edd "<intent>"`
-    output: Tool acknowledges the intent and enters CAPTURE
+    output: Tool acknowledges the intent and enters GOAL
     emotion: uncertain — "the AI will build a lot; will it meet what I meant, fuzzy parts included?"
+  - id: goal
+    action: >
+      Tool asks what end Avery is after and why, once more if the answer still names a means.
+      It offers two or three alternatives that would reach the end, each with its cost, and
+      Avery chooses. A question Avery declines stays unanswered; no goal is inferred from it.
+    output: the confirmed goal, its why, the alternatives weighed and the one chosen
+    emotion: not supplied
   - id: capture
     action: >
       Tool restates the intent as discrete expectations, names any missing category (happy path,
@@ -78,9 +87,12 @@ steps:
     output: docs/edd/<slug>/ (expectations, evidence/, verdicts) + docs/evolution/<date>-<slug>.md
     emotion: satisfaction — a teammate can see what was expected and how we know
 
-emotional_arc: uncertain -> clarity -> trust -> confidence -> vigilance -> ownership -> assurance -> satisfaction  # upward
+emotional_arc: uncertain -> goal (emotion not supplied) -> clarity -> trust -> confidence -> vigilance -> ownership -> assurance -> satisfaction  # upward
 
 shared_artifacts:
+  - name: goal_record
+    source: [goal, hand-over]  # hand-over appends a revision when Avery revises the goal at cannot-meet
+    consumed_by: [capture, archive]
   - name: expectations_list
     source: capture
     consumed_by: [hand-over, evidence, adversarial-review, challenge, stabilize, archive]
@@ -101,6 +113,12 @@ shared_artifacts:
     consumed_by: [archive]
 
 error_paths:
+  - step: goal
+    failure: Avery declines to state the end, or the second answer still names a means
+    recovery: Record the end as unstated, or the second answer as the end; never infer one
+  - step: hand-over
+    failure: The engine cannot meet an expectation because the goal is infeasible as stated
+    recovery: Avery revises the goal, recorded with its constraint and evidence; the run returns to capture for the expectations it touches
   - step: capture
     failure: An expectation is marked qualitative without a concrete reason it can't be cheaply asserted
     recovery: Treat it as checkable; it still gets evidence unless opted out
