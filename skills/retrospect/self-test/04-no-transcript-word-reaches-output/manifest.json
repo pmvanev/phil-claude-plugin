@@ -1,0 +1,18 @@
+{
+  "pins": "AC2.2: a transcript contributes only durations and counts; its distinctive phrase reaches neither the local records nor the report (D4)",
+  "now": "2026-11-05T12:00:00Z",
+  "transcript": "transcript.jsonl",
+  "exit": 0,
+  "must_contain": [
+    "steps stopped for a human reply",
+    "2 waits across 1 transcript \u00b7 longest 3.0 h",
+    "evidence  python3 -I"
+  ],
+  "must_not_contain": [
+    "ZEBRA-QUARTZ-LANTERN",
+    "Shall I go on",
+    "mind the",
+    "the second",
+    "AskUserQuestion"
+  ]
+}

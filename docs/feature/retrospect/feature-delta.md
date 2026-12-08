@@ -162,6 +162,8 @@ Status: **Confirmed** — the request states it, the developer decided it, or a 
 | D22 | **Nothing from the measured repo beyond counts reaches this public repo**: no feature name, host or quoted line, in fixtures, research or commit messages. | Confirmed, developer, 2026-12-04, following issue 77's own stripping and D4. |
 | D23 | **The drill stops at the first answer naming a change the developer controls**, not the deepest; that answer supplies D9's specific change. | Confirmed, developer, 2026-12-03 ("First fixable answer"). Research: Card's critique of the most distal link (BMJ Qual Saf, 2017), plus the research's own inference. |
 | D24 | **The report runs measure, causes, drill, plan, limits**, after Derby and Larsen's stages. | Confirmed, developer, 2026-12-04; proposed by the research. |
+| D25 | **A date window, `--from` and `--to`, clips any span**, and the report states it. Every join rule stays, so no real merge is dropped. | Confirmed, developer, 2026-12-08, over narrowing the join to closing merges and branch names. Slice 01's dogfood found a card's span sweeping in 93 merge requests that only mentioned it. |
+| D26 | **A step waited on a schedule when it closed over 2 h after its last event and within 1 h of a scheduled pipeline ending**; those hours rank, and the limits call the rule a heuristic. | Confirmed, developer, 2026-12-08, over counting scheduled runs without hours. Slice 02's dogfood found it matches nothing on the feature behind issue 77; see *Built*. |
 
 ## Wave: DISCUSS / [REF] Open questions
 
@@ -325,6 +327,38 @@ developer wants the write ordering of slice 05 explored.
   an uncaught failure printing a traceback, `gh pr view`'s 100-commit cap going unflagged, and a procedure
   that needed the command to find its script and a board read its grant forbids. Each is fixed, the code
   defects with a test. `plugin-dev:plugin-validator` passed the plugin.
+
+- **Slice 02, 2026-12-08, 1.47.0.** The script reads the working tree as well as the forge: transcripts
+  under `~/.claude/projects/` for every worktree of the repo, as times and counts only (AC2.2); the nWave
+  execution log's steps and blocked steps, never its free text; commits that changed `CLAUDE.md` or a
+  pipeline file; and the planning documents' sizes. New causes: waits on a human reply, blocked steps,
+  waits on a schedule (D26), failed main-branch pipelines apart from the rest, and, unranked, rule changes
+  and documents past 100 KB. A fix-up is also a merge that closes or cites a card with the bug label. A
+  date window clips any span (D25). With no transcripts the report says those waits went uncounted
+  (AC2.3); `local` prints the working tree's records and is every local cause's evidence. Fixture 04 and
+  30 tests.
+- **Dogfood, against the working tree, over the feature behind issue 77**, windowed to its DELIVER log
+  (counts only, D22). Of issue 77's six causes:
+  - *Production found the bugs* — found in part: 19 of 77 main-branch runs failed (25%, 18 min each),
+    against issue 77's 30% of 81 at 21 min. Fix-ups stayed at 2 against about 25: the repo has no bug
+    label, and its fixes neither close nor cite one.
+  - *Every fix took the full bugfix flow* — not found: no record family measures it.
+  - *The pipeline and the rules changed under the delivery* — found: 57 commits, 19 to `CLAUDE.md` and
+    37 to the pipeline, 28 from work outside the card.
+  - *Steps closed only on a schedule* — not found. No step in the log shows an internal gap over 2 h, and
+    no step resumed within 1 h of any of 102 scheduled runs (the closest, 81 min). The cron waits sat
+    between slices, where a daily run lands in every overnight gap, so the records cannot tell a cron wait
+    from a night.
+  - *Steps waited on the developer* — uncounted for this window: the machine's transcripts begin a week
+    after it ended, because Claude Code deletes old transcripts. Over the card's whole span the run measured
+    128 h across 422 waits in 49 transcripts. The run also found a defect, now fixed with a test: a span
+    older than the transcripts printed `none found` instead of saying the waits went uncounted.
+  - *The planning documents outgrew the context* — found: feature delta 459 KB, roadmap 326 KB.
+
+  **The records disprove the learning hypothesis for two causes, and in part for two more**: the bugfix
+  flow and the cron waits leave no record a script can read; fix-ups need a rule that matches how this
+  repo names its fixes; and the waits on the developer last only as long as the transcripts do. Even windowed, 69 merge requests
+  joined the card against issue 77's 8 slice merges and about 25 fixes: mentions still over-include.
 
 ## Wave: DISCUSS / [REF] Slice briefs
 

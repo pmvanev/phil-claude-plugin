@@ -1,0 +1,112 @@
+{
+  "forge": "github",
+  "target": "acme/widgets",
+  "span": {
+    "label": "card 7",
+    "start": "2026-11-02T08:00:00Z",
+    "end": "2026-11-04T17:00:00Z",
+    "open": false
+  },
+  "card": {
+    "claimed_at": "2026-11-02T08:00:00Z",
+    "closed_at": "2026-11-04T17:00:00Z"
+  },
+  "merges": [
+    {
+      "id": 10,
+      "created_at": "2026-11-02T12:00:00Z",
+      "merged_at": "2026-11-03T10:00:00Z",
+      "fix": false
+    },
+    {
+      "id": 11,
+      "created_at": "2026-11-03T14:00:00Z",
+      "merged_at": "2026-11-04T09:00:00Z",
+      "fix": true
+    }
+  ],
+  "commits": [
+    {
+      "sha": "a1",
+      "authored_at": "2026-11-02T09:30:00Z",
+      "merge": 10
+    },
+    {
+      "sha": "a2",
+      "authored_at": "2026-11-02T10:00:00Z",
+      "merge": 10
+    },
+    {
+      "sha": "a3",
+      "authored_at": "2026-11-02T11:00:00Z",
+      "merge": 10
+    },
+    {
+      "sha": "b1",
+      "authored_at": "2026-11-03T13:00:00Z",
+      "merge": 11
+    },
+    {
+      "sha": "b2",
+      "authored_at": "2026-11-03T13:45:00Z",
+      "merge": 11
+    }
+  ],
+  "pipelines": [
+    {
+      "id": 6,
+      "created_at": "2026-11-01T10:00:00Z",
+      "updated_at": "2026-11-01T10:30:00Z",
+      "failed": true
+    },
+    {
+      "id": 1,
+      "created_at": "2026-11-02T12:00:00Z",
+      "updated_at": "2026-11-02T12:30:00Z",
+      "failed": true
+    },
+    {
+      "id": 2,
+      "created_at": "2026-11-02T13:00:00Z",
+      "updated_at": "2026-11-02T13:20:00Z",
+      "failed": false
+    },
+    {
+      "id": 3,
+      "created_at": "2026-11-03T10:00:00Z",
+      "updated_at": "2026-11-03T10:40:00Z",
+      "failed": true
+    },
+    {
+      "id": 4,
+      "created_at": "2026-11-03T14:00:00Z",
+      "updated_at": "2026-11-03T14:20:00Z",
+      "failed": false
+    },
+    {
+      "id": 5,
+      "created_at": "2026-11-04T09:00:00Z",
+      "updated_at": "2026-11-04T09:30:00Z",
+      "failed": false
+    }
+  ],
+  "commands": {
+    "card": [
+      "gh api graphql -f 'query=query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ issue(number:$n){ createdAt closedAt timelineItems(first:100, itemTypes:[ASSIGNED_EVENT,CROSS_REFERENCED_EVENT,CONNECTED_EVENT,CLOSED_EVENT]){ totalCount nodes { __typename ... on AssignedEvent { createdAt } ... on ClosedEvent { createdAt } ... on ConnectedEvent { createdAt subject { ... on PullRequest { number } } } ... on CrossReferencedEvent { createdAt isCrossRepository source { ... on PullRequest { number } } } } } } } }' -f o=acme -f r=widgets -F n=7"
+    ],
+    "merges": [
+      "gh pr list -R acme/widgets --state merged --limit 1000 --json number,headRefName,createdAt,mergedAt,title,labels,mergeCommit"
+    ],
+    "commits": [
+      "gh pr view 10 -R acme/widgets --json commits",
+      "gh pr view 11 -R acme/widgets --json commits"
+    ],
+    "pipelines": [
+      "gh run list -R acme/widgets --branch issue-7-widget --limit 200 --json databaseId,conclusion,createdAt,updatedAt",
+      "gh run list -R acme/widgets --commit m10 --limit 200 --json databaseId,conclusion,createdAt,updatedAt",
+      "gh run list -R acme/widgets --branch issue-7-fix --limit 200 --json databaseId,conclusion,createdAt,updatedAt",
+      "gh run list -R acme/widgets --commit m11 --limit 200 --json databaseId,conclusion,createdAt,updatedAt"
+    ]
+  },
+  "truncated": []
+}

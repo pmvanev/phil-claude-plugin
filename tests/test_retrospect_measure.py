@@ -92,6 +92,12 @@ class GitHubFake:
                 {"oid": sha, "authoredDate": at, "committedDate": "2026-11-05T00:00:00Z",
                  "authors": [{"name": PEOPLE[0], "email": PEOPLE[1], "login": PEOPLE[2]}]}
                 for sha, at in p["commits"]]})
+        if argv[:3] == ["gh", "repo", "view"]:
+            return json.dumps({"defaultBranchRef": {"name": "main"}})
+        if argv[:3] == ["gh", "issue", "list"]:
+            return "[]"
+        if argv[:3] == ["gh", "run", "list"] and "--event" in argv:
+            return "[]"
         if argv[:3] == ["gh", "run", "list"]:
             key = argv[argv.index("--branch") + 1] if "--branch" in argv else argv[argv.index("--commit") + 1]
             return json.dumps([{"databaseId": i, "conclusion": c, "createdAt": s, "updatedAt": e,
@@ -112,8 +118,16 @@ class GitLabFake:
         path = argv[-1]
         listing = "--paginate" in argv
         proj = "projects/acme%2Fwidgets/"
+        if path == proj[:-1]:
+            return json.dumps({"id": 1, "default_branch": "main"})
         assert path.startswith(proj), path
         rest = path[len(proj):]
+        if rest.startswith("issues?"):
+            assert listing, "a list read must paginate"
+            return "[]"
+        if rest.startswith("pipelines?source=schedule"):
+            assert listing, "a list read must paginate"
+            return "[]"
         if rest == "issues/7":
             return json.dumps({"iid": 7, "created_at": "2026-11-01T00:00:00Z", "closed_at": CLOSED,
                                "author": {"name": PEOPLE[0]}})
@@ -336,7 +350,7 @@ def test_every_github_call_is_a_read():
     for call in fake.calls:
         joined = " ".join(call)
         assert call[:3] in (["gh", "api", "graphql"], ["gh", "pr", "list"], ["gh", "pr", "view"],
-                            ["gh", "run", "list"]), call
+                            ["gh", "run", "list"], ["gh", "repo", "view"], ["gh", "issue", "list"]), call
         assert "mutation" not in joined
         if call[:3] == ["gh", "api", "graphql"]:
             assert joined.split("query=", 1)[1].lstrip().startswith("query"), call
@@ -530,12 +544,37 @@ def test_there_are_fixtures():
     assert {p.name for p in FIXTURES} >= {"01-every-cause-carries-evidence", "02-no-person-or-session"}
 
 
+def _with_transcript(fixture, manifest, tmp_path):
+    """Lay the fixture's transcript under a repo directory of its own, run `local` over the span, and return
+    the records with the local families attached, plus every byte `local` printed."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    folder = tmp_path / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(repo))
+    folder.mkdir(parents=True)
+    text = (fixture / manifest["transcript"]).read_text().replace("{repo}", str(repo))
+    (folder / "session.jsonl").write_text(text)
+    records = json.loads((fixture / "records.json").read_text())
+    span = rm.respan(records)["span"]
+    done = _cli("local", "--repo-dir", str(repo), "--from", span["start"], "--to", span["end"],
+                "--transcripts-dir", str(tmp_path / "projects"))
+    assert done.returncode == 0, done.stdout + done.stderr
+    command = rm.shell_join(["python3", "-I", str(SCRIPT), "local", "--repo-dir", str(repo), "--from", span["start"],
+                             "--to", span["end"], "--transcripts-dir", str(tmp_path / "projects")])
+    return rm.attach_local(records, json.loads(done.stdout), command), done.stdout
+
+
 @pytest.mark.parametrize("fixture", FIXTURES, ids=lambda p: p.name)
-def test_each_fixture_reaches_its_expected_report(fixture):
+def test_each_fixture_reaches_its_expected_report(fixture, tmp_path):
     manifest = json.loads((fixture / "manifest.json").read_text())
-    done = _cli("records", str(fixture / "records.json"), "--now", manifest["now"])
+    printed = ""
+    if "transcript" in manifest:
+        records, printed = _with_transcript(fixture, manifest, tmp_path)
+        done = _cli("records", "-", "--now", manifest["now"], stdin=json.dumps(records))
+    else:
+        done = _cli("records", str(fixture / "records.json"), "--now", manifest["now"])
     assert done.returncode == manifest["exit"], done.stdout + done.stderr
     for line in manifest["must_contain"]:
         assert line in done.stdout, line
     for word in manifest["must_not_contain"]:
         assert word not in done.stdout, word
+        assert word not in printed, word
