@@ -36,3 +36,23 @@ so the test's section reader still reaches it.
 ## Delegate and oracle
 
 Non-test prose has no delegate: the human-approval diff gate directly, one commit per wave.
+
+## What was done
+
+- **Wave 1 (04caf5c).** The five passages moved verbatim; every removed line reappears in a reference
+  file. Approved.
+- **Wave 2 (dac9637).** The stage table, banners, flow line, engine paragraph and descriptions. To
+  meet the word target, the self-test paragraph's fixture list gave way to a pointer at the README's
+  table — outside the framed scope, named at review and approved.
+- **Wave 3.** Version 1.48.0: main took 1.47.0 while this ran. The closing passes:
+  `/phil:harden-instructions` cut a duplicated sentence from `adjudicate.md`;
+  `plugin-dev:skill-reviewer` found three pointers whose triggers fired narrower than the text
+  they guard, and they were widened; it also moved the Safety pointer before the steps, added
+  separators before every banner, and marked `phil:code` as not selectable yet. Declined: its
+  shorter description, which the developer had approved, and a semicolon splice in DOCUMENT that
+  predates this card.
+
+## Outcome
+
+Goal met: 4,745 → 3,999 words (under 4,000). Preservation: `tests/test_edd_skill.py` unchanged and
+green after every wave.

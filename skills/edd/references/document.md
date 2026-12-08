@@ -1,6 +1,6 @@
 # DOCUMENT — composing the record and reviewing its prose
 
-The prose review of `skills/edd/SKILL.md`'s DOCUMENT step. Read in full before composing the trail.
+The trail's layout and prose review of `skills/edd/SKILL.md`'s DOCUMENT step. Read in full before composing the trail.
 
 Read `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` and `${CLAUDE_PLUGIN_ROOT}/rules/technical-communication.md`
 before composing: every word this skill writes into the record follows them.

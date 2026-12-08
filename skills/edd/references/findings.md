@@ -1,7 +1,7 @@
 # FINDINGS — the three answers, and when a finding recurs
 
 The answer detail of `skills/edd/SKILL.md`'s FINDINGS step. Read in full before putting a finding to
-the developer.
+the developer, or listing the `minor` and `nit` findings when none blocks.
 
 Three answers, `fix`, `waive` and `stop`, each with its cost:
 

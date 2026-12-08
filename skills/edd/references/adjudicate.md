@@ -1,10 +1,7 @@
 # ADJUDICATE — what a challenge commissions
 
 The challenge detail of `skills/edd/SKILL.md`'s ADJUDICATE step. Read in full before acting on a
-challenge.
-
-A challenge says the evidence is not enough; the thing itself was never judged, so a challenge is not
-a reject. The developer names the scenario to run, or an expectation to add.
+challenge, or on a reply that the evidence does not show this expectation.
 
 - A challenge commissions evidence for the named scenario and rebuilds nothing. The producer
   receives it as `scenario`; the evidence goes through EVIDENCE's steps and returns to this ask with

@@ -42,11 +42,10 @@ that builds it lands there.
 | **Document** | DOCUMENT | agent writes, developer approves | every record above | the trail and the evolution summary | article step 7 |
 
 **An engine with its own review replaces stages.** nwave and `phil:work` replace none. With
-`phil:code` as the engine (planned), its walking skeleton replaces Tracer; Build expands into its
+`phil:code` as the engine (planned; BUILD cannot select it yet), its walking skeleton replaces Tracer; Build expands into its
 Design, Plan, Specs, Build and Deliver; Evidence and Review adopt its evidence and its reviews;
 Stabilize pins only the accepted expectations it wrote no spec for; and Repair is skipped, since it
-refactors and reviews the code. Goal, Context, Expectations, Classify, Adjudicate and Document stand
-with any engine.
+refactors and reviews the code. Every other stage stands with any engine.
 
 ---
 
@@ -60,6 +59,13 @@ with any engine.
    (a real run or render captured verbatim, not a description) and produced by an agent that is
    **not** the builder; the **developer** adjudicates. A hand spot-check is the one description
    allowed: the developer's own observation, never an agent's.
+
+---
+
+## Safety rules
+
+Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/safety.md` before the first step: it summarises the
+rules every step holds.
 
 ---
 
@@ -172,8 +178,8 @@ stops anything in this run from exercising it. Both kinds take evidence away fro
 neither is this skill's call.
 
 **Test two patterns against a stated reason before accepting it.** Read
-`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/classify.md` before accepting a qualitative reason: a
-property-based test or an approval test can make a hard-to-assert output checkable.
+`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/classify.md` before classifying: a property-based test
+or an approval test can make a hard-to-assert output checkable.
 
 Produce a **classification table**: each expectation → `checkable` (with the engine, its native
 oracle, and `approval test` where one pins it), `qualitative` (with the developer's concrete reason),
@@ -257,6 +263,8 @@ evidence the rebuild invalidated no longer stands. Once the developer has adjudi
 re-enters STABILIZE over everything changed since `base`. A waiver stands only while the content it
 waived is unchanged.
 
+---
+
 **Stage: Evidence.**
 
 ## EVIDENCE — executed evidence for every expectation not opted out
@@ -266,6 +274,8 @@ the risk order CAPTURE set — or, for one not executable in the loop, the devel
 Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/evidence.md` before gathering any evidence: it holds
 the steps in order — reuse, commission, reject narration, a producer that cannot run — and the
 dispatch contract.
+
+---
 
 **Stage: Review.**
 
@@ -277,6 +287,8 @@ before dispatching anything: it holds the curated input, the two dispatches, the
 verdict, and where each confirmed finding goes. The reviewer never sees the builder's reasoning, and
 each finding gets its own fresh judge. A judge-confirmed `major` blocks done until FINDINGS clears it.
 The review advises; the developer decides every verdict.
+
+---
 
 **Stage: Adjudicate.**
 
@@ -311,14 +323,16 @@ what they meant.
   effort. The developer may stop instead: the reject stands, recorded.
 - **challenge** → the evidence is not enough; the thing itself was never judged, so a challenge is
   not a reject. The developer names the scenario to run, or an expectation to add. Read
-  `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/adjudicate.md` before acting on a challenge: it holds
-  what each kind commissions, and when REVIEW re-runs.
+  `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/adjudicate.md` before acting on a challenge, or on a
+  reply that the evidence does not show this expectation: it holds what each commissions.
 - **stop** → end the run. Record every standing reject, challenge and unproven expectation as it
   stands, write the trail, and report the run **not done**. A stop over an unproven expectation is
   reported not done, the expectation recorded as unproven.
 
 A reject or challenge re-asks only on new evidence. After a second reject or a second challenge on the
 same expectation, say so in the next ask and recommend stop; the developer may go on.
+
+---
 
 **Stage: Stabilize** — STABILIZE, then FINDINGS.
 
@@ -357,8 +371,10 @@ and evidence in the context block:
 - an accepted expectation, or a row trusted to the tests, that no test pins.
 
 The developer answers `fix`, `waive` or `stop`. Read
-`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/findings.md` before putting a finding: it holds each
-answer's cost, the spot-checked expectation's two answers, and how a recurring finding keeps its count.
+`${CLAUDE_PLUGIN_ROOT}/skills/edd/references/findings.md` before putting a finding, or listing the
+`minor` and `nit` findings when none blocks: it holds each answer's cost, and how a finding recurs.
+
+---
 
 **Stage: Repair.**
 
@@ -369,6 +385,8 @@ plugin skills that own them, so line numbers stop moving only after every blocke
 `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/repair.md` before offering anything: it holds the grouping,
 each skill's argument and gate, and the clean-tree rule. Each repair runs only on the developer's `run`,
 and the record keeps every repair offered, run or skipped.
+
+---
 
 **Stage: Document.**
 
@@ -391,17 +409,11 @@ A run that stops before BUILD writes **none** of this.
 
 ---
 
-## Safety rules
-
-Read `${CLAUDE_PLUGIN_ROOT}/skills/edd/references/safety.md` before the first step: it summarises the
-rules every step holds, and each step's own text governs where the two differ.
-
----
-
 ## Self-test (regression gate)
 
 `skills/edd/self-test/` holds golden fixtures pinning these behaviors; its `README.md` tables each
-fixture, its situation and the outcome it pins. Whenever this skill, its `references/`, `commands/edd.md`, `agents/edd-evidence-producer.md`,
-`agents/adversarial-reviewer.md` or `agents/adversarial-verifier.md` changes, drive the fixtures per
-`self-test/README.md` and confirm each produces its `expected.md` decision. Every edit here is
-non-monotonic: regression-test each change; never eyeball it.
+fixture, its situation and the outcome it pins. Whenever this skill, its `references/`,
+`commands/edd.md`, `agents/edd-evidence-producer.md`, `agents/adversarial-reviewer.md` or
+`agents/adversarial-verifier.md` changes, drive the fixtures per `self-test/README.md` and confirm
+each produces its `expected.md` decision. Every edit here is non-monotonic: regression-test each
+change; never eyeball it.
