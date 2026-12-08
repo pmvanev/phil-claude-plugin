@@ -53,8 +53,6 @@ SHOWN_PER_FAMILY = 3
 GH_COMMIT_CAP = 100  # `gh pr view --json commits` asks for commits(first: 100) and never pages (gh, 2026-12-04)
 FLOOR_HOURS = 0.05  # under three minutes, a cause is noise and prints as none found
 LONG_WAIT_HOURS = 8  # a wait this long is likely a night or a weekend; the report shows their share
-SCHEDULE_GAP_HOURS = 2  # a step closing this long after its last event, ...
-SCHEDULE_NEAR_MINUTES = 60  # ... this soon after a scheduled pipeline ended, waited on the schedule (D26)
 DOCUMENT_KB = 100  # a planning document past this size is a cause
 
 SCRIPT = str(Path(__file__).resolve())
@@ -189,12 +187,15 @@ def branch_names_card(branch, card):
 
 
 FIX_TITLE = re.compile(r"^\s*(?:revert|(?:hot|bug)?fix(?:es|ed)?)\b", re.I)
+FIX_BRANCH = re.compile(r"^(?:[^/]+/)?(?:hot|bug)?fix(?:es|ed)?(?:[-/_]|$)", re.I)
 CARD_REF = re.compile(r"(?<![\w/&])#(\d+)\b")
 
 
-def is_fix(title, labels, bug_label="bug"):
-    """A fix-up is named by its title's first word or the bug label; the change itself is never read."""
-    return bool(FIX_TITLE.match(title or "")) or any(str(label).lower() == bug_label.lower() for label in labels)
+def is_fix(title, labels, bug_label="bug", branch=""):
+    """A fix-up is named by its branch's or its title's first word, or the bug label; the change itself is never
+    read."""
+    return bool(FIX_TITLE.match(title or "") or FIX_BRANCH.match(branch or "")) \
+        or any(str(label).lower() == bug_label.lower() for label in labels)
 
 
 def cited_cards(text, closing=()):
@@ -203,14 +204,25 @@ def cited_cards(text, closing=()):
 
 
 def _mark_fixups(merges, titles, bug_cards=frozenset(), bug_label="bug"):
-    """Flag each merge after the span's first as a fix-up by its title, its labels or a bug card it closes or
-    cites; the titles and descriptions are then dropped."""
+    """Flag each merge after the span's first as a fix-up by its branch, its title, its labels or a bug card it
+    closes or cites, and give each fix-up the id of the earlier fix whose branch name its own repeats or
+    extends (`fix_of`);
+    the titles, descriptions and branches are then dropped."""
     if not merges:
         return merges
     first = min(m["merged_at"] for m in merges)
-    for merge in merges:
-        title, labels, refs = titles[merge["id"]]
-        merge["fix"] = merge["merged_at"] != first and (is_fix(title, labels, bug_label) or bool(refs & bug_cards))
+    stems = []
+    for merge in sorted(merges, key=lambda m: m["merged_at"]):
+        title, labels, refs, branch = titles[merge["id"]]
+        merge["fix"] = merge["merged_at"] != first and (is_fix(title, labels, bug_label, branch)
+                                                        or bool(refs & bug_cards))
+        merge["fix_of"] = None
+        if merge["fix"]:
+            stem = next((of for b, of in stems if branch and (branch == b or branch.startswith(b + "-") or branch.startswith(b + "/"))),
+                        None)
+            merge["fix_of"] = stem or merge["id"]
+            if branch:
+                stems.append((branch, merge["fix_of"]))
     return merges
 
 
@@ -266,7 +278,7 @@ def collect_github(runner, repo, card=None, days=None, now=None, window=None, bu
     for pr in sorted(prs, key=lambda p: p["mergedAt"]):
         closing = [ref.get("number") for ref in pr.get("closingIssuesReferences") or []]
         titles[pr["number"]] = (pr.get("title"), [lb.get("name") for lb in pr.get("labels") or []],
-                                cited_cards(pr.get("body"), closing))
+                                cited_cards(pr.get("body"), closing), pr.get("headRefName"))
         detail = read("commits", ["gh", "pr", "view", str(pr["number"]), "-R", repo, "--json", "commits"])
         shas = []
         for commit in detail.get("commits") or []:
@@ -347,7 +359,8 @@ def collect_gitlab(runner, host, project, card=None, days=None, claim_label=None
 
     merges, titles, commits, pipelines = [], {}, [], {}
     for mr in sorted(mrs, key=lambda m: m["merged_at"]):
-        titles[mr["iid"]] = (mr.get("title"), mr.get("labels") or [], cited_cards(mr.get("description")))
+        titles[mr["iid"]] = (mr.get("title"), mr.get("labels") or [], cited_cards(mr.get("description")),
+                             mr.get("source_branch"))
         for commit in page("commits", f"{base}/merge_requests/{mr['iid']}/commits?per_page={PAGE}"):
             commits.append({"sha": commit["id"], "authored_at": commit["authored_date"], "merge": mr["iid"]})
         sha = mr.get("merge_commit_sha") or mr.get("squash_commit_sha") or mr.get("sha")
@@ -553,7 +566,7 @@ def read_log(path):
             blocks.append(open_block[sid])
         elif not skipped and event.get("s") == "EXECUTED" and sid in open_block:
             open_block.pop(sid)["resumed"] = event["t"]
-    steps = [{"sid": sid, "start": times[0], "end": times[-1], "before_end": times[-2] if len(times) > 1 else None}
+    steps = [{"sid": sid, "start": times[0], "end": times[-1]}
              for sid, times in by_step.items()]
     return {"steps": steps, "blocks": blocks}
 
@@ -673,6 +686,21 @@ def measure(records, gap_minutes=GAP_MINUTES, lead_minutes=LEAD_MINUTES):
                                   " · hours are their touch time",
                        "family": ["merges", "commits"]})
 
+    families = {}
+    for merge in fixes:
+        if merge.get("fix_of") is not None:
+            families.setdefault(merge["fix_of"], []).append(merge)
+    several = [sorted(f, key=lambda m: m["merged_at"]) for f in families.values() if len(f) > 1]
+    if several:
+        later = [t for family in several for m in family[1:] for t in by_merge.get(m["id"], [])]
+        causes.append({"key": "fix-flow", "category": "process",
+                       "hours": touch_hours(later, gap_minutes, lead_minutes) if later else 0.0,
+                       "line": "some fixes took more than one merge",
+                       "numbers": f"{sum(len(f) for f in families.values())} fix merges form {len(families)} "
+                                  f"fix{'es' if len(families) != 1 else ''} · {len(several)} took more than one merge,"
+                                  f" up to {max(len(f) for f in several)} · hours are the later merges' touch time",
+                       "family": ["merges", "commits"]})
+
     main_runs = [p for p in pipelines if p.get("main")]
     for key, line, runs, kind in (("failed-pipelines", "pipelines failed", [p for p in pipelines if not p.get("main")],
                                    "runs"),
@@ -749,24 +777,30 @@ def _local_causes(records, local, within):
                            "numbers": f"{len(blocks)} blocked step{'s' if len(blocks) != 1 else ''}"
                                       + (f" · {never} never dispatched again" if never else ""),
                            "family": ["log"]})
-        schedules = records.get("schedules") or []
-        ends = [parse_time(s["updated_at"]) for s in schedules]
-        waited = []
+        phases = {}
         for step in log.get("steps") or []:
-            if not step.get("before_end"):
-                continue
-            before, closed = parse_time(step["before_end"]), parse_time(step["end"])
-            if hours_between(before, closed) <= SCHEDULE_GAP_HOURS:
-                continue
-            if any(timedelta(0) <= closed - e <= timedelta(minutes=SCHEDULE_NEAR_MINUTES) for e in ends):
-                waited.append(within(before, closed))
-        waited = [h for h in waited if h > 0]
-        if waited:
-            causes.append({"key": "schedule-wait", "category": "waits", "hours": sum(waited),
-                           "line": "steps closed only when a scheduled pipeline ran",
-                           "numbers": f"{len(waited)} step{'s' if len(waited) != 1 else ''} · longest "
-                                      f"{max(waited):.1f} h",
-                           "family": ["log", "schedules"]})
+            name = step["sid"].split("-")[0]
+            a, b = parse_time(step["start"]), parse_time(step["end"])
+            lo, hi = phases.get(name, (a, b))
+            phases[name] = (min(lo, a), max(hi, b))
+        held, inner = [], set()
+        for name, (opened, closed) in phases.items():
+            inside = [other for other, (a, b) in phases.items() if opened < a and b < closed]
+            if inside:
+                held.append((min(phases[o][0] for o in inside), closed))
+                inner.update(inside)
+        outer = [name for name, (o, c) in phases.items()
+                 if any(o < a and b < c for a, b in phases.values())]
+        held = [(_union_hours(held, within), len(outer), len(inner))] if held else []
+        if held and held[0][0] > 0:
+            hours, outer_n, inner_n = held[0]
+            runs = sum(1 for r in records.get("schedules") or [] if overlaps(r, records["span"]))
+            causes.append({"key": "phase-overlap", "category": "waits", "hours": hours,
+                           "line": "roadmap phases stayed open while later phases ran",
+                           "numbers": f"{outer_n} phase{'s' if outer_n != 1 else ''} open across {inner_n} later "
+                                      f"one{'s' if inner_n != 1 else ''} · {runs} scheduled run{'s' if runs != 1 else ''}"
+                                      " in the span",
+                           "family": ["log"] + (["schedules"] if records["commands"].get("schedules") else [])})
 
     rules = local.get("rules")
     if rules:
@@ -787,6 +821,18 @@ def _local_causes(records, local, within):
                        "line": f"planning documents grew past {DOCUMENT_KB} KB",
                        "numbers": f"{sizes} · threshold {DOCUMENT_KB} KB", "family": ["docs"]})
     return causes
+
+
+def _union_hours(intervals, within):
+    """The span hours inside any of the intervals, each hour counted once."""
+    total, last = 0.0, None
+    for a, b in sorted(intervals):
+        if last is not None and a < last:
+            a = last
+        if b > a:
+            total += within(a, b)
+        last = b if last is None else max(last, b)
+    return total
 
 
 def _step_summary(log):
@@ -813,11 +859,12 @@ def _stamp(value):
 # --- rendering -------------------------------------------------------------------------------------------
 
 CAUSE_NAMES = (("merge-wait", "merges waiting on their last commit"), ("idle", "idle pauses"),
-               ("rework", "fix-ups"), ("failed-pipelines", "failed pipelines"),
+               ("rework", "fix-ups"), ("fix-flow", "fixes that took more than one merge"),
+               ("failed-pipelines", "failed pipelines"),
                ("failed-main", "failed main-branch pipelines"),
                ("queue", "a wait before the first commit"), ("open-after-merge", "a wait after the last merge"),
                ("human-wait", "waits on a human reply"), ("blocked", "blocked steps"),
-               ("schedule-wait", "waits on a schedule"), ("rules-changed", "rule or pipeline changes"),
+               ("phase-overlap", "phases left open"), ("rules-changed", "rule or pipeline changes"),
                ("documents", "oversized planning documents"))
 
 
@@ -826,8 +873,9 @@ def _applies(key, records, result):
     local = records.get("local") or {}
     return {"queue": bool(records.get("card")), "open-after-merge": bool(records.get("card")),
             "failed-main": result["main_count"] > 0,
+            "fix-flow": any("fix_of" in m for m in records["merges"]),
             "human-wait": _transcripts_cover(local.get("transcripts"), records["span"]),
-            "blocked": local.get("log") is not None, "schedule-wait": local.get("log") is not None,
+            "blocked": local.get("log") is not None, "phase-overlap": local.get("log") is not None,
             "rules-changed": local.get("rules") is not None,
             "documents": bool(local.get("docs"))}.get(key, True)
 
@@ -933,8 +981,10 @@ def _limits(result, records, span, unranked):
            "  work committed in a few large commits reads as wait: only commit times are seen",
            "  hours: wall clock, nights and weekends included; no working day is modelled",
            "  pipelines: hours run from creation to last update, queue included",
-           "  counted without reading: fix-ups, named by a title's first word, a bug label, or a bug card they "
-           "close or cite",
+           "  counted without reading: fix-ups, named by a branch or a title beginning fix, bugfix or hotfix, a "
+           "title beginning revert, a bug label, or a bug card they close or cite",
+           "  fix merges whose branch names repeat or extend an earlier fix's count as one fix; branch names alone "
+           "decide it",
            "  causes overlap, so their hours do not add up to the wait"]
     transcripts = local.get("transcripts")
     if transcripts is None:
@@ -952,11 +1002,10 @@ def _limits(result, records, span, unranked):
         elif not transcripts.get("count"):
             out.append("  no transcript on this machine falls in the span, so waits on a human reply went uncounted")
     if local.get("log") is None:
-        out.append("  not counted: nWave log, so blocked steps and waits on a schedule went unmeasured")
+        out.append("  not counted: nWave log, so blocked steps and phases left open went unmeasured")
     else:
-        out.append(f"  a step waited on a schedule when it closed over {SCHEDULE_GAP_HOURS} h after its last event "
-                   f"and within {SCHEDULE_NEAR_MINUTES // 60} h of a scheduled pipeline ending: a heuristic, not a "
-                   "record")
+        out.append("  a roadmap phase stayed open when a later phase started and finished inside it; the log does not "
+                   "say why: a scheduled check, a review or a wait on a person")
     if local.get("rules") is None:
         out.append("  not counted: rule and pipeline changes, so no git history was read")
     else:

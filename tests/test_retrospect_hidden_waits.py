@@ -4,7 +4,9 @@ The run adds four local record families to slice 01's forge reads: session trans
 alone (D4); the nWave execution log; commits that changed `CLAUDE.md` or a pipeline file inside the span;
 and the size of the planning documents. Slice 01's dogfood added three forge changes: a date window that
 clips any span (D25), a fix-up named by the bug card it closes or cites, and main-branch pipelines counted
-apart from the rest. A step that closed only when a scheduled pipeline ran is matched from the log (D26).
+apart from the rest. A merge whose branch begins `fix` is a fix-up (D27); fix merges sharing a branch stem
+form one fix, so a fix that took several merges shows (D28); and a roadmap phase left open while later
+phases ran replaces D26's schedule match (D29).
 
 Everything here is synthetic: card 7 on an invented `acme/widgets` (D22).
 
@@ -85,9 +87,11 @@ LOG = [
     _event("01-02", "RED", "2026-11-02T14:10:00Z"),  # dispatched again 4 h later
     _event("01-02", "GREEN", "2026-11-02T14:20:00Z"), _event("01-02", "COMMIT", "2026-11-02T14:30:00Z"),
     _event("01-03", "RED", "2026-11-02T14:40:00Z"), _event("01-03", "GREEN", "2026-11-02T14:50:00Z"),
-    _event("01-03", "COMMIT", "2026-11-03T02:20:00Z"),  # 11.5 h later, 20 min after a scheduled run
+    _event("01-03", "COMMIT", "2026-11-03T02:20:00Z"),
     _event("01-04", "RED", "2026-11-03T03:00:00Z"),
-    _event("01-04", "COMMIT", "2026-11-03T07:00:00Z"),  # 4 h later, no scheduled run near
+    _event("02-01", "RED", "2026-11-03T08:00:00Z"),  # phase 02 starts and ends inside phase 01
+    _event("02-01", "COMMIT", "2026-11-03T09:00:00Z"),
+    _event("01-04", "COMMIT", "2026-11-04T07:00:00Z"),  # phase 01 stays open 23 h past phase 02's start
 ]
 SCHEDULES = [{"id": 90, "created_at": "2026-11-03T01:30:00Z", "updated_at": "2026-11-03T02:00:00Z", "failed": False},
              {"id": 91, "created_at": "2026-10-20T01:30:00Z", "updated_at": "2026-10-20T02:00:00Z", "failed": True}]
@@ -254,7 +258,7 @@ def test_records_from_slice_01_still_measure_and_name_every_family_unread():
 def test_the_log_yields_steps_and_blocked_steps_without_its_free_text(world):
     records = _records(world)
     log = records["local"]["log"]
-    assert [s["sid"] for s in log["steps"]] == ["01-01", "01-02", "01-03", "01-04"]
+    assert [s["sid"] for s in log["steps"]] == ["01-01", "01-02", "01-03", "01-04", "02-01"]
     assert REASON not in json.dumps(records)
     blocked = _cause(rm.measure(records), "blocked")
     assert blocked["hours"] == pytest.approx(4.0)
@@ -264,28 +268,35 @@ def test_the_log_yields_steps_and_blocked_steps_without_its_free_text(world):
 
 def test_the_headline_counts_the_steps(world):
     head = base._section(rm.render(rm.measure(_records(world))), "WHERE THE TIME WENT")
-    assert re.search(r"steps +4 nWave steps · 1 blocked", head), head
+    assert re.search(r"steps +5 nWave steps · 1 blocked", head), head
 
 
-def test_a_step_that_closed_after_a_scheduled_run_waited_on_the_schedule(world):
-    """01-03 closed 11.5 h after its last event, 20 min after a scheduled run ended; 01-04 had no run near."""
-    cause = _cause(rm.measure(_records(world)), "schedule-wait")
-    assert cause["hours"] == pytest.approx(11.5)
+def test_a_phase_left_open_while_later_phases_ran_is_a_wait(world):
+    """Phase 01 stayed open from phase 02's start, 2026-11-03 08:00, to its own close the next day: 23 h."""
+    cause = _cause(rm.measure(_records(world)), "phase-overlap")
+    assert cause["hours"] == pytest.approx(23.0)
     assert cause["category"] == "waits"
-    assert "1 step" in cause["numbers"]
+    assert cause["line"] == "roadmap phases stayed open while later phases ran"
+    assert cause["numbers"] == "1 phase open across 1 later one · 1 scheduled run in the span"
 
 
-def test_the_schedule_rule_is_stated_in_the_limits(world):
+def test_a_phase_with_no_later_phase_inside_it_is_none_found(world):
+    records = _records(world)
+    records["local"]["log"]["steps"] = [s for s in records["local"]["log"]["steps"] if s["sid"].startswith("01-")]
+    assert _cause(rm.measure(records), "phase-overlap") is None
+
+
+def test_the_phase_rule_names_what_the_log_cannot_say(world):
     limits = base._section(rm.render(rm.measure(_records(world))), "LIMITS")
-    assert "a step waited on a schedule when it closed over 2 h after its last event and within 1 h of a " \
-           "scheduled pipeline ending" in limits
+    assert "a roadmap phase stayed open when a later phase started and finished inside it; the log does not say " \
+           "why: a scheduled check, a review or a wait on a person" in limits
 
 
 def test_no_log_names_both_step_causes_uncounted(world):
     records = _records(world, feature=None)
     limits = base._section(rm.render(rm.measure(records)), "LIMITS")
     assert "not counted: nWave log" in limits
-    assert _cause(rm.measure(records), "schedule-wait") is None
+    assert _cause(rm.measure(records), "phase-overlap") is None
 
 
 # --- rules and the pipeline changed during the delivery ------------------------------------------------
@@ -335,7 +346,7 @@ def test_the_local_command_reproduces_the_local_records(world):
 def test_every_local_cause_prints_its_evidence(world):
     report = rm.render(rm.measure(_records(world)))
     for line in ("steps stopped for a human reply", "blocked steps waited to be dispatched again",
-                 "steps closed only when a scheduled pipeline ran",
+                 "roadmap phases stayed open while later phases ran",
                  "the rules or the pipeline changed during the delivery", "planning documents grew past 100 KB"):
         block = report.split(line, 1)[1].split("─ ", 1)[0]
         assert "evidence  " in block, line
@@ -472,3 +483,101 @@ def test_the_local_reads_run_only_read_only_git(world, monkeypatch):
                      feature=world["feature"], transcripts_dir=str(world["transcripts"]))
     assert calls and all(c[0] == "git" and c[3] in ("rev-parse", "worktree", "log") for c in calls), calls
     assert not any(a.startswith("--output") for c in calls for a in c)
+
+
+# --- D27 a fix is named by its branch; D28 a fix that took several merges ------------------------------
+
+@pytest.mark.parametrize("branch,fix", [
+    ("fix-listing", True), ("fix/listing", True), ("bugfix/listing", True), ("hotfix-login", True),
+    ("someone/fix-listing", True), ("fixes-for-x", True),
+    ("fixture-loader", False), ("prefix-option", False), ("issue-7-fix", False), ("feature-slice-01", False)])
+def test_a_branch_beginning_fix_names_a_fix_up(branch, fix):
+    assert rm.is_fix("Add the thing", [], branch=branch) is fix
+
+
+def _merge(n, merged):
+    return {"id": n, "created_at": merged, "merged_at": merged, "sha": f"m{n}", "fix": False}
+
+
+def test_fix_merges_sharing_a_branch_stem_are_one_fix():
+    merges = [_merge(1, "2026-11-02T10:00:00Z"), _merge(2, "2026-11-02T12:00:00Z"),
+              _merge(3, "2026-11-02T14:00:00Z"), _merge(4, "2026-11-02T16:00:00Z"),
+              _merge(5, "2026-11-02T18:00:00Z")]
+    titles = {1: ("Slice 01", [], set(), "feature-slice-01"),
+              2: ("Seed the model", [], set(), "fix-seed-model"),
+              3: ("Finish the seed fix", [], set(), "fix-seed-model-finalize"),
+              4: ("Format the probe", [], set(), "fix-probe"),
+              5: ("Second half", [], set(), "fix-seed-model-m2")}
+    marked = {m["id"]: (m["fix"], m.get("fix_of")) for m in rm._mark_fixups(merges, titles)}
+    assert marked == {1: (False, None), 2: (True, 2), 3: (True, 2), 4: (True, 4), 5: (True, 2)}
+    assert "fix-seed" not in json.dumps(merges)
+
+
+def test_a_fix_that_took_several_merges_is_a_cause():
+    records, _ = base._github()
+    records["merges"].append({"id": 12, "created_at": "2026-11-04T10:00:00Z", "merged_at": "2026-11-04T12:00:00Z",
+                              "sha": "m12", "fix": True, "fix_of": 11})
+    for merge in records["merges"]:
+        if merge["id"] == 11:
+            merge["fix_of"] = 11
+    records["commits"].append({"sha": "d1", "authored_at": "2026-11-04T11:00:00Z", "merge": 12})
+    cause = _cause(rm.measure(records), "fix-flow")
+    assert cause["category"] == "process"
+    assert cause["line"] == "some fixes took more than one merge"
+    assert cause["numbers"] == "2 fix merges form 1 fix · 1 took more than one merge, up to 2 · hours are the later merges' touch time"
+    assert cause["hours"] == pytest.approx(0.5)
+
+
+def test_the_limits_say_how_a_fix_is_named():
+    limits = base._section(rm.render(rm.measure(base._github()[0])), "LIMITS")
+    assert "fix-ups, named by a branch or a title beginning fix, bugfix or hotfix, a title beginning revert, a " \
+        "bug label, or a bug card they close or cite" in limits
+    assert "fix merges whose branch names repeat or extend an earlier fix's count as one fix" in limits
+
+
+def test_a_later_phase_is_later_in_time_not_in_its_name(world):
+    """Phase ids need no padding: phase 10 opening inside phase 9 still counts."""
+    records = _records(world)
+    for step in records["local"]["log"]["steps"]:
+        step["sid"] = step["sid"].replace("01-", "9-").replace("02-", "10-")
+    assert _cause(rm.measure(records), "phase-overlap")["hours"] == pytest.approx(23.0)
+
+
+def test_a_second_merge_from_the_same_fix_branch_joins_its_fix():
+    merges = [_merge(1, "2026-11-02T10:00:00Z"), _merge(2, "2026-11-02T12:00:00Z"), _merge(3, "2026-11-02T14:00:00Z")]
+    titles = {1: ("Slice 01", [], set(), "feature-slice-01"), 2: ("Seed", [], set(), "fix-seed"),
+              3: ("Seed again", [], set(), "fix-seed")}
+    assert [m["fix_of"] for m in rm._mark_fixups(merges, titles)] == [None, 2, 2]
+
+
+def test_a_branch_extending_a_slice_branch_joins_no_fix():
+    merges = [_merge(1, "2026-11-02T10:00:00Z"), _merge(2, "2026-11-02T12:00:00Z"), _merge(3, "2026-11-02T14:00:00Z")]
+    titles = {1: ("Slice 01", [], set(), "feature-slice-01"), 2: ("fix: the slice", [], set(), "feature-slice-01-2"),
+              3: ("fix: no branch", [], set(), "")}
+    assert [m["fix_of"] for m in rm._mark_fixups(merges, titles)] == [None, 2, 3]
+
+
+def test_nested_phases_count_each_hour_once(world):
+    """Phase 01 holds 02, which holds 03: the hours are the union, and two later phases are named, not three."""
+    records = _records(world)
+    records["local"]["log"]["steps"] = [
+        {"sid": "01-01", "start": "2026-11-02T10:00:00Z", "end": "2026-11-02T20:00:00Z"},
+        {"sid": "02-01", "start": "2026-11-02T11:00:00Z", "end": "2026-11-02T19:00:00Z"},
+        {"sid": "03-01", "start": "2026-11-02T12:00:00Z", "end": "2026-11-02T13:00:00Z"}]
+    cause = _cause(rm.measure(records), "phase-overlap")
+    assert cause["hours"] == pytest.approx(9.0)
+    assert cause["numbers"].startswith("2 phases open across 2 later ones")
+
+
+def test_no_log_names_what_went_unmeasured(world):
+    limits = base._section(rm.render(rm.measure(_records(world, feature=None))), "LIMITS")
+    assert "not counted: nWave log, so blocked steps and phases left open went unmeasured" in limits
+
+
+def test_records_without_fix_families_do_not_claim_none_found():
+    records, _ = base._github()
+    for merge in records["merges"]:
+        merge.pop("fix_of", None)
+    report = rm.render(rm.measure(records))
+    none_found = report.split("none found:", 1)[1].split("\n", 1)[0] if "none found:" in report else ""
+    assert "more than one merge" not in none_found

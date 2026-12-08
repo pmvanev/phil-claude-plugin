@@ -128,16 +128,21 @@ own. Retype nothing: a number copied by hand is a number nobody can reproduce. T
    commands. The causes:
    - **waits**: merges waiting between their last commit and their merge; the branch sitting idle
      between stretches of work; the card waiting between its claim and its first commit; the card
-     staying open after its last merge; steps stopped for a human reply, from the transcripts; steps
-     that closed only when a scheduled pipeline ran.
-   - **process**: fix-ups after the first merge, counted by their touch time; blocked steps waiting to
-     be dispatched again; and, unranked, the rules or the pipeline changing during the delivery.
+     staying open after its last merge; steps stopped for a human reply, from the transcripts; roadmap
+     phases left open while later phases started and finished inside them.
+   - **process**: fix-ups after the first merge, counted by their touch time; fixes that took more than
+     one merge; blocked steps waiting to be dispatched again; and, unranked, the rules or the pipeline
+     changing during the delivery.
    - **pipeline**: failed main-branch pipelines and other failed pipelines, each counted by its run time.
    - **planning**, unranked: planning documents past 100 KB.
 
    A wait on a human reply runs from the end of a turn to the next prompt, or from a question the agent
-   asked to its answer. A step waited on a schedule when it closed over 2 h after its last event and
-   within 1 h of a scheduled pipeline ending, a heuristic the limits name.
+   asked to its answer. A fix-up's branch, after at most one `name/` segment, or its title begins `fix`,
+   `bugfix` or `hotfix`; or its title begins `revert`; or it carries the bug label, or closes or cites a
+   bug card. A fix merge whose branch name repeats or extends an earlier fix's, as `fix-x-finalize`
+   extends `fix-x`, joins that fix. A roadmap phase is a step id up to its first `-`, `03` in `03-07`;
+   the report names the scheduled runs beside a phase left open, and the limits say the log cannot tell
+   why it stayed open.
 
    `none found` names a cause the records did not show, or showed for under three minutes.
 3. **LIMITS**: the touch-time rule; wall-clock hours; how pipeline hours count; what was counted
@@ -149,8 +154,8 @@ own. Retype nothing: a number copied by hand is a number nobody can reproduce. T
 
 Both forges and the working tree normalize to one record form: ids, timestamps, sizes and flags.
 **No person, no title, no description, no commit message, no log reason and no transcript word survives
-normalization**: a fix-up is flagged from its title's first word, the bug label, or a bug card its
-description cites or it closes, and the text is then dropped. So no cause can name a person, and a run
+normalization**: a fix-up is flagged from its branch's or title's first word, the bug label, or a bug
+card its description cites or it closes, and the text is then dropped. So no cause can name a person, and a run
 over another project carries none of its words. The evidence lines do carry paths, which name the home
 directory, and the repository's owner. `--dump` prints the record form; `records <file>`
 measures it; `local` prints the working tree's records alone, and every local cause cites it as its
