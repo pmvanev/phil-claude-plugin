@@ -10,7 +10,8 @@ piece of work from confirmed expectations to delivered code, nested inside `phil
 1. **Goal:** understand the story, the desired end state and why it matters.
 2. **Context:** spirit-walk the code and learn the architecture the change touches.
 3. **Expectations:** say, at a high level, what I should see when we're done.
-4. **Design:** design the change, DevOps included. An architecture reviewer checks it against
+4. **Design:** design the change, DevOps included, from the canonical patterns a researcher finds and any
+   spike it runs. An architecture reviewer checks it against
    `architecture.md`, BSSN and `modern-software-engineering.md`, catching both over-engineering and duct
    tape. A delivery reviewer checks the DevOps design against `continuous-delivery.md`, `ci-pipelines.md`
    and `iac.md`, through `phil:review-ci`. An adversarial review then checks that the architecture, the
@@ -20,8 +21,8 @@ piece of work from confirmed expectations to delivered code, nested inside `phil
 6. **Specs:** distill executable specs for a slice from the expectations: BDD, ATDD and the like. A test
    reviewer checks them against `testing.md` and `test-architecture.md`, and confirms each spec tests the
    right thing and fails before any code exists.
-7. **Build:** write the slice's code by double-loop TDD. A code reviewer checks it for practices, security
-   and coverage, and the code is refactored under its tests.
+7. **Build:** write the slice's code by double-loop TDD. A refactorer cleans it under its tests, a code
+   reviewer checks practices and coverage, and a security reviewer checks it against `security.md`.
 8. **Deliver:** ship the slice through continuous delivery where the project has it, or through whatever
    delivery method it uses.
 9. **Demonstrate:** show each expectation working on the delivered software. Someone other than the
@@ -29,7 +30,8 @@ piece of work from confirmed expectations to delivered code, nested inside `phil
    challenge each expectation.
 
 **Every stage that produces something is reviewed.** The maker and the reviewer iterate until the reviewer
-is satisfied, and the stage hands nothing on before then.
+is satisfied, and the stage hands nothing on before then. A doc reviewer checks every document a stage
+writes against `rules/writing.md`.
 
 ### Vertical slices
 
@@ -105,6 +107,11 @@ Build and Deliver between them.
 Three sources shaped this list: Bryan Finster's [dev-team](https://devteam.bryanfinster.com/), nWave, and
 Andrea Laforgia's [claude-code-agents](https://github.com/andrealaforgia/claude-code-agents/tree/main). All
 three hold one principle: **whoever makes a thing never checks it.** Each maker below has a checker.
+
+How far the sources were read: Finster's agent roster and workflow pages, whose roster gives each agent's
+job but not its stage or hand-off, so the stages credited to his agents here are inferred; Laforgia's
+README and five of his 25 agent files (problem-analyzer, user-story-writer, atdd-developer, clean-coder
+and refactoring-advisor), the rest from the README alone; nWave's agents as installed here.
 
 ### Makers
 
@@ -206,3 +213,7 @@ following the examples from https://devteam.bryanfinster.com/ and nwave and http
 make a list and explain your rationale briefly for each one in phil-code.md
 
 I will definitely have a software-crafter and test-crafter . I'll have a code-reviewer. I'll have a ci-cd-crafter. I'll have an architect, context-gatherer, goal-clarifier. anything else?
+
+### Is it documented?
+
+is all that documented in phil-code.md?
