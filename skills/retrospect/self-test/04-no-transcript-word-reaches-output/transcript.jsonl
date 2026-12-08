@@ -1,0 +1,4 @@
+{"type": "assistant", "timestamp": "2026-11-02T09:00:00Z", "cwd": "{repo}", "message": {"role": "assistant", "content": [{"type": "text", "text": "Shall I go on? ZEBRA-QUARTZ-LANTERN"}]}}
+{"type": "user", "timestamp": "2026-11-02T12:00:00Z", "cwd": "{repo}", "message": {"role": "user", "content": "yes, and mind the ZEBRA-QUARTZ-LANTERN"}}
+{"type": "assistant", "timestamp": "2026-11-02T12:10:00Z", "cwd": "{repo}", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "q1", "name": "AskUserQuestion", "input": {"question": "Which ZEBRA-QUARTZ-LANTERN?"}}]}}
+{"type": "user", "timestamp": "2026-11-02T13:10:00Z", "cwd": "{repo}", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "q1", "content": "the second ZEBRA-QUARTZ-LANTERN"}]}}
