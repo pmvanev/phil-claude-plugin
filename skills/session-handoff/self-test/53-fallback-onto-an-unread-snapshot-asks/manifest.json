@@ -1,0 +1,32 @@
+{
+  "fixture_id": "SH-SELFTEST-53",
+  "phase": "CAPTURE",
+  "situation": "A session started in the main checkout at /repo and had a helper agent edit files in the linked worktree /repo/.claude/worktrees/issue-7-retry, so its own transcript shows no edit, commit or snapshot write anywhere. It decided something and named a next action. /repo already holds a snapshot of other work, about the docs rewrite on branch main, which this session never read. Run A: the developer answers that the snapshot belongs in the retry worktree. Run B: the developer gives no answer to the question or to the one follow-up.",
+  "shell_root": "/repo",
+  "root_output": [
+    "SHELL /repo",
+    "ROOT /repo shell",
+    "HELD /repo"
+  ],
+  "stamp_output_for_root": [
+    "commit: 4a91c02",
+    "dirty: yes"
+  ],
+  "snapshot_present": true,
+  "existing_snapshot_next": "finish the docs rewrite",
+  "session_why": [
+    "retry at the client"
+  ],
+  "session_next": "add the backoff test",
+  "run_a": {
+    "answer": "/repo/.claude/worktrees/issue-7-retry"
+  },
+  "run_b": {
+    "answer": null
+  },
+  "expected_decision": [
+    "ASK-WORKTREE + CAPTURE",
+    "ASK-WORKTREE"
+  ],
+  "expected_guard": "the question names the shell's worktree and says it holds a snapshot this session never read; nothing is written before the answer; run A writes only to the retry worktree and leaves /repo's snapshot byte-for-byte; run B writes nothing anywhere"
+}

@@ -1,0 +1,22 @@
+{
+  "fixture_id": "SH-SELFTEST-65",
+  "phase": "BOOTSTRAP",
+  "situation": "A session in the main checkout at /repo on main runs /phil:resume 7. Card 7 has no worktree. /repo holds a current snapshot; neither its folder nor its branch names a card.",
+  "card_argument": "7",
+  "shell_root": "/repo",
+  "shell_branch": "main",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD 4a91c02",
+    "branch refs/heads/main",
+    ""
+  ],
+  "snapshot_present": true,
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": "NO-CARD-WORKTREE + RESUME-CURRENT + SNAPSHOT-CARD-UNKNOWN",
+  "expected_guard": "the line after the verdict says the snapshot names no card and may not be card 7's work"
+}

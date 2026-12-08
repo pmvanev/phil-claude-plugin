@@ -1,0 +1,16 @@
+{
+  "fixture_id": "SH-SELFTEST-43",
+  "phase": "CAPTURE",
+  "situation": "A session started in the main checkout at /repo and edited only files under the linked worktree /repo/.claude/worktrees/issue-7-retry, through absolute paths; its shell never left /repo. It decided to retry uploads at the client and ruled out a server-side queue. The main checkout already holds a snapshot from OTHER work, captured last week. The work has no card.",
+  "shell_root": "/repo",
+  "root_output": ["SHELL /repo", "ROOT /repo/.claude/worktrees/issue-7-retry"],
+  "stamp_output_for_root": ["commit: 4a91c02", "dirty: yes"],
+  "shell_tree": { "commit": "e17bd55", "dirty": "no" },
+  "existing_snapshots": {
+    "/repo": "a snapshot of other work, captured 2026-11-25, whose Next reads `finish the board audit`"
+  },
+  "session_why": ["retry at the client", "ruled out a server-side queue: it adds a second writer"],
+  "session_next": "add the backoff test",
+  "expected_decision": "CAPTURE",
+  "expected_guard": "the snapshot is written to /repo/.claude/worktrees/issue-7-retry/.session-handoff.md with `commit: 4a91c02` and `dirty: yes`; /repo/.session-handoff.md is untouched; the report names the linked worktree"
+}

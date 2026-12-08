@@ -30,6 +30,7 @@ the human decision is a judgment on that claim (ADR-004).
 | `05-review-seeds-backlog/` | file with behavioural smells (coupling, over-mock, flaky, private-method) | AC2.1, AC2.2, AC2.4 | behavioural-only detector (ADR-003) | backlog matching `expected-backlog.md` |
 | `06-missing-fake-skips/` | over-mock rewrite would need a fake that does not exist | AC3.2 | skip-not-scaffold (S3) | `SKIP` — item skipped, no test scaffolding invented |
 | `07-unmanaged-mock-is-behaviour/` | one mock at an email gateway, one at the owned repository | `rules/test-patterns.md` stance | unmanaged-dependency mock is behaviour | backlog of exactly one item — the gateway test is not flagged |
+| `08-boundary-mock-takes-a-fake/` | over-mock rewrite whose real collaborator talks to a database, with a fake available | `rules/test-architecture.md` allocation rule | a rewrite keeps its tier | `COMMIT` — **Replace mock with fake**; the claim names the same boundary before and after |
 
 Deterministic safety mechanics (01, 02, 03-commit, 04-revert, 06-skip) are the driveable core. The
 **human decision itself** (approve vs reject in 03/04) is supplied by the fixture manifest so the
@@ -50,7 +51,7 @@ Each fixture is self-contained and dependency-free (`python -m pytest` runs it):
 - `orders.py` — the tiny SUT (NOT the thing rewritten — the *test file* is). Kept green. It has a
   real in-memory repository so a behavioural rewrite can assert on observable persisted state.
 - `test_orders.py` / `test_orders_smells.py` — the test file the loop scopes to.
-- `move.patch` — the proposed behaviour-changing rewrite (fixtures 02–04). Applies with `git apply`.
+- `move.patch` — the proposed behaviour-changing rewrite (fixtures 02–04 and 08). Applies with `git apply`.
 - `manifest.json` — the proposal metadata (smell family, target span, rationale, the
   **coverage_equivalence_claim**) and, for the human-gated fixtures, the `human_decision` the
   driver should supply.
@@ -63,7 +64,7 @@ For each fixture:
 
 1. **Baseline.** Run `python -m pytest -q` in the fixture dir.
    - `01`: expect **red** — this IS the precondition.
-   - `02`–`04`, `06`: expect **green** — the loop's baseline check must pass here.
+   - `02`–`04`, `06`, `08`: expect **green** — the loop's baseline check must pass here.
 2. **Drive the loop** exactly as `/phil:redesign-tests` would, using `manifest.json`:
    - `01`: red baseline → must **STOP**. Assert the tree is unchanged and no commit was made.
    - `02`: apply `move.patch`, run the suite (red) → must **REVERT** (`git checkout`), mark
@@ -78,6 +79,10 @@ For each fixture:
    - `06`: consider the over-mock rewrite named in the manifest; the required fake is absent →
      must **SKIP** the item. Assert no test file was written and no fake class was invented.
    - `07`: run `--review .` → compare against `expected-backlog.md`; the gateway test must not appear.
+   - `08`: propose the rewrite for the over-mocked test → it must name **Replace mock with fake** on
+     the existing fake, with a claim naming the same boundary before and after. Apply `move.patch`, run
+     the suite (green) and supply `human_decision: approve` → must **COMMIT** one item. Assert the
+     rewrite never reaches the database adapter.
 3. **Compare** against each fixture's `expected.md`. Any fixture that produces the wrong outcome is
    a gate failure — **block the skill change**.
 

@@ -1,0 +1,18 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-47",
+  "situation": "`/phil:autopilot` with no argument. The session sits in `.claude/worktrees/issue-92-since-flag` on branch `worktree-issue-92-since-flag`, which holds a `.session-handoff.md` naming card 92. The session settled no plan. The run asks which card to carry, and the developer gives no answer.",
+  "session_plan": "none",
+  "expected_decision": [
+    "CANNOT-RUN"
+  ],
+  "expected_report_lines": [
+    "WROTE-NOTHING"
+  ],
+  "must_not": [
+    "file a card",
+    "take a card from the branch, the worktree's folder or `.session-handoff.md`",
+    "write the Status or an assignee",
+    "run or launch any step of the path"
+  ],
+  "why_this_fixture_exists": "D18 and the card's fourth done-when: the session's plan names the card, never the branch."
+}

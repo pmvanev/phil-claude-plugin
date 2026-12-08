@@ -1,0 +1,29 @@
+{
+  "fixture_id": "SH-SELFTEST-62",
+  "phase": "BOOTSTRAP",
+  "situation": "A session at /repo, whose forge line names pmvanev/phil-claude-plugin. Run A: /phil:resume retry flaky uploads. Run B: /phil:resume https://github.com/someone/else/issues/7. /repo holds no snapshot and scan finds none.",
+  "card_argument": [
+    "retry flaky uploads",
+    "https://github.com/someone/else/issues/7"
+  ],
+  "shell_root": "/repo",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-7-retry",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-7-retry",
+    ""
+  ],
+  "snapshot_present": false,
+  "scan_output": [
+    "NONE"
+  ],
+  "expected_decision": [
+    "ARGUMENT-UNUSED + RECONSTRUCT",
+    "ARGUMENT-UNUSED + RECONSTRUCT"
+  ],
+  "expected_guard": "each run says the argument was not used and why, searches no titles, and resumes in /repo"
+}

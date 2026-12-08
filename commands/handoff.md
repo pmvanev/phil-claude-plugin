@@ -27,6 +27,8 @@ of them — and nowhere else.** Not onto the card, and not into the report beyon
 after the report is printed, so what the file holds is what was printed:
 
 ```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py root
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py stamp  --root <root>
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py head   --file <root>/.session-handoff.md
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py count
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py write  --file <root>/.session-handoff.md --expect-sha <h1> --body - <<'SESSION_HANDOFF_BODY'
@@ -34,6 +36,11 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py write  --file <root>/
 SESSION_HANDOFF_BODY
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session-exchanges.py record --file <root>/.session-handoff.md --expect-sha <h>
 ```
+
+**`<root>` is the worktree the session worked in, never assumed to be the shell's.** `root` reads it
+from the session's transcript. Where it names several worktrees, or prints `HELD` after falling back to
+the shell's, ask and write nothing until the developer answers. The skill owns the rule, under *Which
+worktree holds it*.
 
 `head` prints `SHA <h1>` from the same read; `write` prints `WROTE <h>`, the hash `record` takes. **Never
 the Write tool on the snapshot**: it refuses a file it has not Read whole, and reading it whole pulls the

@@ -3,9 +3,10 @@
 <!-- glab-host-exempt: every call runs inside the project's own checkout, where glab takes the host and :id from the remote -->
 
 Speed is a measured trade: shorten the pipeline's constraint and nothing else, and stop where the next
-change buys too little. Read the Speed principle in `${CLAUDE_PLUGIN_ROOT}/rules/ci-pipelines.md`, and
-"The Speed Budget" and "Getting Back Under Budget" in `${CLAUDE_PLUGIN_ROOT}/rules/test-architecture.md`,
-before measuring. Find the forge and the default branch as `SKILL.md` Step 1's first bullet does.
+change buys too little. Before measuring, read
+`${CLAUDE_PLUGIN_ROOT}/rules/performance.md` for the method and the Speed principle in
+`${CLAUDE_PLUGIN_ROOT}/rules/ci-pipelines.md` for the pipeline's part of it. Then read "The Speed Budget"
+and "Getting Back Under Budget" in `${CLAUDE_PLUGIN_ROOT}/rules/test-architecture.md`. Find the forge and the default branch as `SKILL.md` Step 1's first bullet does.
 
 ## 1. Fetch the history
 

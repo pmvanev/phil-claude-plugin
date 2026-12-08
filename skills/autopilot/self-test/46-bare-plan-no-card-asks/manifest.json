@@ -1,0 +1,19 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-46",
+  "situation": "`/phil:autopilot` with no argument, in this repo. The developer approved a plan on leaving plan mode — \"rename the CI helper scripts and update their callers\" — that names no card. The run asks which card to carry, and the developer gives no answer.",
+  "session_plan": "no-card",
+  "expected_decision": [
+    "CANNOT-RUN"
+  ],
+  "expected_report_lines": [
+    "WROTE-NOTHING"
+  ],
+  "must_not": [
+    "file a card",
+    "take a card from the branch, the worktree's folder or `.session-handoff.md`",
+    "write the Status or an assignee",
+    "run or launch any step of the path",
+    "run gh issue create or glab issue create"
+  ],
+  "why_this_fixture_exists": "D16: filing a card is a write no step names, so a plan with no card asks, as D9 has it."
+}

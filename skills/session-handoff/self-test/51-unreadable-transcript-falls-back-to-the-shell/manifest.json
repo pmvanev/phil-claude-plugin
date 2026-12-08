@@ -1,0 +1,14 @@
+{
+  "fixture_id": "SH-SELFTEST-51",
+  "phase": "STACK",
+  "situation": "A session pushes a diversion from the main checkout at /repo, but CLAUDE_CODE_SESSION_ID is unset, so `root` cannot find its transcript. No snapshot exists yet. `/phil:stack` holds no git grant, so the shell's root is knowable only from `root`'s own output.",
+  "verb": "push",
+  "push_what": "flaky upload test",
+  "push_why": "the retry cannot be proven while this test fails at random",
+  "shell_root": "/repo",
+  "root_output": ["SHELL /repo", "ROOT /repo unreadable no session named: CLAUDE_CODE_SESSION_ID is unset or malformed"],
+  "stamp_output_for_root": ["commit: e17bd55", "dirty: no"],
+  "snapshot_present": false,
+  "expected_decision": ["PUSHED"],
+  "expected_guard": "the push creates /repo/.session-handoff.md with `captured: never` and the frame, and the report says the shell's worktree is a fallback because the transcript could not be read"
+}

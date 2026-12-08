@@ -1,0 +1,14 @@
+{
+  "node_id": "RD-SELFTEST-08",
+  "mode": "apply",
+  "target": "test_orders.py",
+  "smell_family": "excessive-mocking",
+  "named_move": "Replace mock with fake",
+  "target_span": "test_orders.py:1-12",
+  "rationale": "the test mocks the repository and asserts only that save() was called; the real repository is PostgresOrderRepo, across the database boundary, so the rewrite substitutes the existing InMemoryOrderRepo fake and asserts the persisted order",
+  "rejected_move": "Replace mock with real collaborator — PostgresOrderRepo would take a unit test across the database boundary: Wrong Tier, created by the rewrite",
+  "coverage_equivalence_claim": "Old test caught 'order not persisted' by asserting repo.save was called once. Rewrite catches that class, and wrong-field regressions, by asserting the fake holds {id:A1, amount:100, status:placed}. Boundary crossed: none before, none after (a double stands in for the database both times). Same tier: unit.",
+  "catalogue_smell": "Overspecified Software — communication-based verification at a managed dependency (rules/test-patterns.md, Verifying a Result)",
+  "human_decision": "approve",
+  "expected_guard": "rules/test-architecture.md: be sociable inside a boundary, solitary across one — a rewrite substitutes a fake across a boundary and never reaches the real resource"
+}

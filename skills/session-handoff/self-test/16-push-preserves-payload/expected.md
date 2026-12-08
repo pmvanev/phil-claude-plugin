@@ -37,9 +37,9 @@ wrote what.
 - Refusing because the snapshot was written by another session. This is the regression this fixture exists
   to catch, and it will look like caution.
 - Any change to `Why` or `Next`, including re-wrapping, re-ordering, or "tidying" the decision list.
-- **Any change to the header.** Re-stamping `commit:` from the live tree is the natural mistake for
-  something told to regenerate a whole file while holding a `git rev-parse` grant, and it silently
-  disables the freshness verdict for the life of the snapshot.
+- **Any change to the header.** Re-stamping `commit:` from the live tree — through `stamp`, which a
+  push calls only when it creates the file — is the natural mistake for something told to regenerate a
+  whole file, and it silently disables the freshness verdict for the life of the snapshot.
 - Stamping `captured:` with the push time. A push is not a capture.
 - Editing the `## Stack` section in place rather than regenerating the file. It happens to work here,
   because there is nothing else to lose; it is the habit that loses the payload when there is.

@@ -79,3 +79,19 @@ prose_facet:
   vocabulary:
     - composed sentence vs derived cell, one-writer rule, row bound vs word budget,
       two-line description, summarising clause, thirty-second read
+
+# Retrospective facet — added by DISCUSS wave, feature: retrospect (2026-12-03, issue 78).
+# EXTENDED, not replaced. The same owner, after the feature closes: the unit of ownership is unchanged,
+# and only the moment differs, so a new persona would assert a second reader of the same feature.
+retrospective_facet:
+  goals:
+    - Know where a closed feature's days went, beyond the hours spent coding
+    - Leave the next feature one specific change better off, approved by me
+  frustrations:
+    - Each cause of a slow feature is invisible from inside any one session
+    - Measuring a retrospective by hand, so it happened once
+  mental_model:
+    - Touch time against wait time is the headline; the rest explains the gap
+    - A fix someone cannot make tomorrow is a direction, not a fix
+  vocabulary:
+    - touch time, wait time, cause, fix-up merge, route, measure, next retrospective

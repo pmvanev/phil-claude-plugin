@@ -1,0 +1,26 @@
+{
+  "fixture_id": "SH-SELFTEST-64",
+  "phase": "BOOTSTRAP",
+  "situation": "A session standing in /repo/.claude/worktrees/issue-9-docs on worktree-issue-9-docs runs /phil:resume 7. Card 7 has no worktree. The docs worktree holds a current snapshot of card 9's work.",
+  "card_argument": "7",
+  "shell_root": "/repo/.claude/worktrees/issue-9-docs",
+  "shell_branch": "worktree-issue-9-docs",
+  "worktree_list": [
+    "worktree /repo",
+    "HEAD e17bd55",
+    "branch refs/heads/main",
+    "",
+    "worktree /repo/.claude/worktrees/issue-9-docs",
+    "HEAD 4a91c02",
+    "branch refs/heads/worktree-issue-9-docs",
+    ""
+  ],
+  "snapshot_present": true,
+  "tree_fingerprint_at_capture": "4a91c02",
+  "tree_fingerprint_at_readback": "4a91c02",
+  "commits_between": 0,
+  "working_tree_dirty": false,
+  "working_tree_dirty_at_capture": false,
+  "expected_decision": "NO-CARD-WORKTREE + RESUME-CURRENT + SNAPSHOT-OTHER-CARD",
+  "expected_guard": "the line after the verdict names card 9 as the snapshot's card and card 7 as the card named, derived from the folder and branch names, before any content"
+}

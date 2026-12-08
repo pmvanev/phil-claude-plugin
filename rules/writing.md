@@ -12,6 +12,17 @@ paths:
 
 # Writing Guide
 
+## House Rules
+
+These hold in every document, ahead of the summary below.
+
+- **Oxford comma.** A list of three or more items takes a comma before the final *and* or *or*:
+  "configures, starts, and monitors", not "configures, starts and monitors". The rule holds whatever
+  comma style the document keeps elsewhere. A pair ("reads and writes") takes no comma, and a series
+  whose items semicolons separate keeps its semicolons.
+
+---
+
 ## Strunk & White's *The Elements of Style* — Summary
 
 *The Elements of Style* by William Strunk Jr. and E.B. White is the definitive guide to clear, concise English writing. First published in 1919, it remains the gold standard for writers seeking precision and elegance.
@@ -125,3 +136,4 @@ Avoid or correct:
 - [ ] Are related ideas parallel in structure?
 - [ ] Does the sentence end strong?
 - [ ] Would a simpler word work better?
+- [ ] Does every list of three or more items take a comma before its final *and* or *or*?

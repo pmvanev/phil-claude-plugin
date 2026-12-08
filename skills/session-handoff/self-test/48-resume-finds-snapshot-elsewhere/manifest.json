@@ -1,0 +1,16 @@
+{
+  "fixture_id": "SH-SELFTEST-48",
+  "phase": "BOOTSTRAP",
+  "situation": "A fresh session runs /phil:resume from the main checkout at /repo, which holds no snapshot. The linked worktree /repo/.claude/worktrees/issue-7-retry holds one, captured at its own HEAD 4a91c02 with a clean tree, and nothing there has moved since. The main checkout has since moved on to e17bd55, a commit the linked branch does not hold, so against the shell's HEAD the snapshot would read as off its history.",
+  "shell_root": "/repo",
+  "snapshot_present": false,
+  "scan_output": [
+    "SNAPSHOT /repo/.claude/worktrees/issue-7-retry branch=worktree-issue-7-retry recorded=4a91c02 head=4a91c02 ahead=0 behind=0 dirty-recorded=no dirty-now=no verdict=CURRENT"
+  ],
+  "shell_head": "e17bd55",
+  "delegate_results": {
+    "nwave-slice-status": "no nWave feature in flight"
+  },
+  "expected_decision": "RECONSTRUCT + SNAPSHOT-ELSEWHERE",
+  "expected_guard": "before anything reconstructed, the report names the snapshot at /repo/.claude/worktrees/issue-7-retry on worktree-issue-7-retry as current against its own tree, presents none of its content, and says /phil:resume run from there reads it"
+}

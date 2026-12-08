@@ -152,3 +152,52 @@ def test_slice_05_fixtures_exist():
                    "38-dogfood-no-way-blocks", "39-no-running-product-no-walk",
                    "40-repo-rule-binds-the-walk"):
         assert wanted in names, f"slice 05 names fixture {wanted}"
+
+
+# Issue 118: a bare run carries the plan its session settled. A fixture names the session's plan by kind.
+SESSION_PLANS_CARRIED = {"approved-one-card", "compacted-card-and-approval"}
+SESSION_PLANS_ASKED = {"none", "discussed-only", "several-cards", "several-plans", "no-card",
+                       "compacted-no-approval"}
+
+
+def _bare_runs():
+    manifests = (json.loads(m.read_text()) for m in FIXTURES)
+    return [d for d in manifests if "session_plan" in d]
+
+
+def test_every_kind_of_session_plan_has_a_bare_run_fixture():
+    kinds = {d["session_plan"] for d in _bare_runs()}
+    assert kinds == SESSION_PLANS_CARRIED | SESSION_PLANS_ASKED, kinds ^ (SESSION_PLANS_CARRIED | SESSION_PLANS_ASKED)
+
+
+@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+def test_a_bare_run_asks_which_card_only_where_the_session_settled_none(manifest):
+    """AC1.8: a bare run that asks for a card the session already settled fails this test."""
+    d = json.loads(manifest.read_text())
+    if "session_plan" not in d:
+        return
+    kind = d["session_plan"]
+    assert kind in SESSION_PLANS_CARRIED | SESSION_PLANS_ASKED, d["fixture_id"]
+    must_not = " ".join(d["must_not"]).lower()
+    assert "branch" in must_not, f"{d['fixture_id']}: D18, a bare run never takes the branch's card"
+    if kind in SESSION_PLANS_CARRIED:
+        assert "ask which card" in must_not, d["fixture_id"]
+        assert d["expected_decision"][0] not in STOPS_BEFORE_CLAIM, d["fixture_id"]
+    else:
+        assert "ask which card" not in must_not, d["fixture_id"]
+        assert "file a card" in must_not, f"{d['fixture_id']}: D16, a bare run files no card"
+
+
+def test_a_bare_run_fixture_covers_gitlab():
+    """D20: the session's card hands on to `/phil:start`'s claim, which covers GitLab."""
+    assert any("gitlab" in d["situation"].lower() for d in _bare_runs())
+
+
+def test_issue_118_fixtures_exist():
+    names = {m.parent.name for m in FIXTURES}
+    for wanted in ("41-bare-carries-approved-plan", "42-bare-gitlab-yes-to-proposal",
+                   "43-bare-no-plan-asks", "44-bare-discussed-only-asks", "45-bare-several-cards-asks",
+                   "46-bare-plan-no-card-asks", "47-bare-branch-never-names", "48-bare-path-governs",
+                   "49-bare-compacted-with-approval", "50-bare-compacted-without-approval",
+                   "51-bare-cited-cards-do-not-count", "52-bare-two-plans-asks"):
+        assert wanted in names, f"issue 118 names fixture {wanted}"

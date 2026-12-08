@@ -85,6 +85,7 @@ Prefer empirical design:
 - **Simple enables flexible** — Architecture so simple it can flex in any direction
 - **Gall's Law** — Complex systems that work evolved from simple systems that worked
 - **Avoid speculative interfaces** — Generic solutions arc toward failure
+- **Measure before optimizing** — The same stance, applied to speed; `performance.md` holds the method
 
 #### 10. Screaming Architecture
 Architecture should scream its intent. A healthcare system's folder structure should reveal healthcare—not that it uses FastAPI or Django. A banking application should look like a banking application at first glance.

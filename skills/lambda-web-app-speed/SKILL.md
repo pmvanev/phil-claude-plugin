@@ -13,6 +13,8 @@ nothing.
 
 **Read the Principles in `${CLAUDE_PLUGIN_ROOT}/rules/lambda-web-app-speed.md` before measuring.** They
 define what a cold start is, the two kinds that hide, and why the window starts at the last change.
+Read `${CLAUDE_PLUGIN_ROOT}/rules/performance.md` with them: it holds the method they apply — measure
+first, fix the bottleneck, rank by return, and stop at the knee.
 
 ## Hard rules
 
