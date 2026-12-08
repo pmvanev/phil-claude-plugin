@@ -29,9 +29,30 @@ piece of work from confirmed expectations to delivered code, nested inside `phil
    builder gathers the evidence, an independent adversary reviews the work, and I accept, reject or
    challenge each expectation.
 
-**Every stage that produces something is reviewed.** The maker and the reviewer iterate until the reviewer
-is satisfied, and the stage hands nothing on before then. A doc reviewer checks every document a stage
-writes against `rules/writing.md`.
+**Every stage that produces something is reviewed.** A doc reviewer checks every document a stage writes
+against `rules/writing.md`.
+
+### Review loops
+
+Every maker–checker pair runs the same bounded loop. Finster caps his loops the same way (two correction
+cycles, then a human), and `phil:edd`'s FINDINGS step loops only on blocking findings.
+
+1. **Review in full once.** The reviewer reads the whole work and labels each finding *blocking* (breaks a
+   rule, wrong behaviour, a security hole) or *advisory* (could be better).
+2. **Rework the blocking findings only.** Advisory findings go to the slice's backlog, for the refactorer
+   or a later slice.
+3. **Re-review the rework only.** The same reviewer checks that each blocking finding is resolved, and reads
+   only the rework's diff for anything it broke. A fresh full pass finds new nits each round and never
+   converges.
+4. **Stop after two re-reviews.** Anything still blocking goes to me with the finding, both attempts, and the
+   maker's and reviewer's positions. Two failed rounds usually mean a disagreement over the design or a rule,
+   which is mine to settle.
+5. **Send a disputed finding to a judge.** When the maker disputes a finding, an independent judge rules on
+   it, as `phil:adversarial-verifier` does for `phil:edd`, rather than the pair arguing it out.
+
+**The same reviewer re-reviews; a fresh one checks each slice once.** The same reviewer converges, because it
+checks its own findings. Independence comes from a fresh reviewer that reads each finished slice once, such
+as the security reviewer or the design adversary.
 
 ### Vertical slices
 
@@ -225,3 +246,9 @@ is all that documented in phil-code.md?
 ### One entry point
 
 I'm ok with your suggestion about that.
+
+### Review loops
+
+how does phil code handle iterating between doers and reviewers? is it one review and rework, or do we review the rework and the redo and then review again in a loop?
+
+yes please
