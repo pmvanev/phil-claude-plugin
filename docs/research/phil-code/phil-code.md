@@ -54,6 +54,37 @@ cycles, then a human), and `phil:edd`'s FINDINGS step loops only on blocking fin
 checks its own findings. Independence comes from a fresh reviewer that reads each finished slice once, such
 as the security reviewer or the design adversary.
 
+### Inside Build
+
+**Who writes which tests.** The test-crafter writes the executable specs before any code exists, and
+runs the review loop with the test-reviewer; its specs fail by design, so it does no red-green-refactor.
+The software-crafter writes the unit tests, inside its own double loop:
+
+- **Outer:** enable one spec or a few, so they fail.
+- **Inner:** red-green-refactor at unit level until the unit tests pass and the code is clean.
+- **Then** run the enabled specs and the unit tests together, and repeat until all pass.
+
+**"Refactored enough" is decided in three layers, never by the crafter alone:**
+
+1. **Each cycle, the crafter checks its own diff against Beck's four rules of simple design**
+   (`coding.md` §10): tests pass, intent is clear, no duplication, nothing left to remove. It checks only
+   the code that cycle touched, and BSSN keeps it from refactoring toward an imagined future. This bar is
+   "clean enough to move on", not "finished".
+2. **The code reviewer judges it,** through the review loop: blocking findings are reworked, advisory
+   ones go to the backlog.
+3. **The refactorer finishes it on a computed stop.** It runs `phil:refactor-loop` over the backlog and
+   its own proposals, and stops when its proposer, scored against a frozen rubric, has no actionable
+   proposal, or at its iteration cap. The suite stays green after every change, and no agent declares
+   the loop done.
+
+So each slice's Build runs: the crafter's TDD loop, the code review, the refactorer, then a fresh reviewer
+reads the whole slice once.
+
+**Proving red came first.** "The crafter does red-green-refactor" is a prose instruction, and #38's DES
+research says a prose instruction to follow TDD is not enforcement. One cheap mechanism: the crafter
+captures each failing run before writing the code that passes it, and the code reviewer refuses a cycle
+with no red on record.
+
 ### Vertical slices
 
 Specs, Build and Deliver run once per slice, in Plan's order:
@@ -250,5 +281,11 @@ I'm ok with your suggestion about that.
 ### Review loops
 
 how does phil code handle iterating between doers and reviewers? is it one review and rework, or do we review the rework and the redo and then review again in a loop?
+
+yes please
+
+### Inside Build
+
+does the phil:sofware-crafter and any test designer do one pass and one code review? or does the crafter implicitely red green refactor in a loop? if so, how does it know it has sufficiently refactored ?
 
 yes please
