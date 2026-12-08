@@ -102,6 +102,12 @@ With all four carved out, `phil:edd` and `phil:code` differ only in who builds. 
 shared skills around any engine (nWave, `phil:work` or `phil:code`); `phil:code` runs Design, Plan, Specs,
 Build and Deliver between them.
 
+### One entry point (decided 2026-12-08)
+
+`phil:edd` is the only entry point for a change a user would see, with `phil:code` as its default engine.
+`phil:work` keeps invisible technical work. Run alone, `phil:code` is the engine without the acceptance
+loop; it does not call the four shared skills itself, so no second route reaches the same workflow.
+
 ## The agents
 
 Three sources shaped this list: Bryan Finster's [dev-team](https://devteam.bryanfinster.com/), nWave, and
@@ -157,8 +163,6 @@ and refactoring-advisor), the rest from the README alone; nWave's agents as inst
 
 ## Open questions
 
-- **One skill or two.** With the four shared skills carved out, does `phil:edd` remain a skill of its own,
-  or become `phil:code` with its engine stages delegated?
 - **Demonstrate after Deliver.** `phil:edd` gathers evidence before merging today. Demonstrating on
   delivered software means evidence comes from staging or production. What happens when a project has no
   deployed environment?
@@ -217,3 +221,7 @@ I will definitely have a software-crafter and test-crafter . I'll have a code-re
 ### Is it documented?
 
 is all that documented in phil-code.md?
+
+### One entry point
+
+I'm ok with your suggestion about that.
