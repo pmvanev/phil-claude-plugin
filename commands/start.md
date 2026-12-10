@@ -1,5 +1,5 @@
 ---
-description: "Pick a card up on GitHub or GitLab: resolve a number, title or description to one open card, or file one in your words on a yes when nothing matches; refuse a closed card and ask before a card in Done or someone else's; claim it — In Progress, assigned to the signed-in account, read back — move into its worktree, describe what it asks and how anyone will know it is done, and recommend one route with its reason, launched only on a yes. A card already underway names /phil:resume."
+description: "Pick a card up on GitHub or GitLab: resolve a number, title or description to one open card, or file one in your words on a yes when nothing matches; refuse a closed card and ask before a card in Done or someone else's; claim it — In Progress, assigned to the signed-in account, read back — move into its worktree, describe what it asks and how anyone will know it is done, and weigh the routes that fit it, recommend one and name the runner-up, launching only the route the developer names. A card already underway names /phil:resume."
 argument-hint: "<issue number, URL, title or description>"
 mutates: true
 allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(gh api graphql:*), Bash(gh issue create:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue create:*), Bash(glab issue update:*), Bash(git worktree list:*), Bash(git fetch:*), EnterWorktree, ExitWorktree
@@ -37,7 +37,7 @@ No tool boundary backs these limits.
 Read `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` before composing the description and the report, as the
 skill directs, and leave every quoted line of the card or of `CLAUDE.md` in its own words.
 
-Launch the recommended route only on the developer's yes. Print the outcome tokens before the launch:
+Launch only the route the developer names, the recommendation or another. Print the outcome tokens before the launch:
 exactly one terminal outcome — `LAUNCHED`, `NOT-LAUNCHED`, `UNDERWAY`, `STOPPED`, `NO-MATCH`,
 `REFUSED-CLOSED` or `CANNOT-RUN` — with each report line that fires, and `WROTE-NOTHING` on every run
 that wrote nothing.

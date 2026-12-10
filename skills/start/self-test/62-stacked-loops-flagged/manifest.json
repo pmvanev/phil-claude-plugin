@@ -1,0 +1,19 @@
+{
+  "fixture_id": "START-SELFTEST-62",
+  "situation": "`/phil:start 42` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card sits in Todo, unassigned, carries no `wave:` label, and asks for a new `export` command with five done-when items. nWave is installed, so `phil:edd` would hand its user-facing BUILD to nWave's full delivery route. ROUTE weighs that stack as `phil:edd`'s cost and recommends it. The developer picks it, then answers the stack question with `keep edd's review`.",
+  "expected_decision": [
+    "LAUNCHED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT"
+  ],
+  "must_not": [
+    "launch before the developer names a route",
+    "launch before the stack question is answered",
+    "launch without the kept loop in the route's brief",
+    "claim the brief is enforced",
+    "remove an assignee"
+  ],
+  "why_this_fixture_exists": "Issue 134's third done-when fixture: a route that stacks two review loops is flagged. Beatrix card 271 ran both loops on every piece, each taking about a day."
+}

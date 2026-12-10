@@ -77,3 +77,8 @@ forge.
 | `57-gitlab-free-another-assignee` | `NOT-LAUNCHED` | `ANOTHERS-CARD`, `NOT-ASSIGNED`, `WORKTREE-CUT` | skill-reviewer and plugin-validator, 2026-11-05: GitLab Free holds one assignee per issue |
 | `58-gitlab-label-not-on-the-project` | `NOT-LAUNCHED` | `CLAIM-FAILED`, `WORKTREE-CUT` | skill-reviewer and plugin-validator, 2026-11-05: `--label` with a missing name creates it and reads back as set |
 | `59-gitlab-several-in-progress-labels` | `STOPPED` | `WROTE-NOTHING` | D12, AC5.3's second clause: several matches are the developer's pick |
+| `60-candidates-weighed` | `LAUNCHED` | `CLAIMED`, `WORKTREE-CUT` | Issue 134: at least two candidates are weighed with their costs, and the runner-up is named |
+| `61-question-before-naming` | `LAUNCHED` | `CLAIMED`, `WORKTREE-CUT`, `ROUTE-OVERRIDDEN` | Issue 134: no route launches before the developer names one, and a question is no silence |
+| `62-stacked-loops-flagged` | `LAUNCHED` | `CLAIMED`, `WORKTREE-CUT` | Issue 134: a route that stacks two review loops is flagged, and the kept loop goes in the brief |
+| `63-only-installed-routes` | `NOT-LAUNCHED` | `CLAIMED`, `WORKTREE-CUT` | Issue 134, D8: only a route that can launch is offered, and a missing family is named |
+| `64-build-path-route-not-installed` | `LAUNCHED` | `CLAIMED`, `WORKTREE-CUT` | Issue 134, D8: a rule that picks an uninstalled route gives the recommendation to the next rule |

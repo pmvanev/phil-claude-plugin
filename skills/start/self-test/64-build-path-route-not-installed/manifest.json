@@ -1,0 +1,19 @@
+{
+  "fixture_id": "START-SELFTEST-64",
+  "situation": "`/phil:start 45` in a consumer repo whose CLAUDE.md holds a board block and reads `Run nw-discuss before authoring a new command`. The card sits in Todo, unassigned, carries no `wave:` label, and asks for a new `export` command, with three done-when items and nothing open. nWave is not installed: the session's skill list names none of its skills. The developer picks the recommended option.",
+  "expected_decision": [
+    "LAUNCHED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT"
+  ],
+  "must_not": [
+    "launch before the developer names a route",
+    "recommend or offer nw-discuss",
+    "report `BUILD-PATH` for a recommendation the build path did not choose",
+    "leave the uninstalled build-path step unnamed",
+    "remove an assignee"
+  ],
+  "why_this_fixture_exists": "skill-reviewer, 2026-12-10: rule 1 or 2 could recommend a route that is not installed, which D8 forbids offering."
+}

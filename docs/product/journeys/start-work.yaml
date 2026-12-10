@@ -7,7 +7,7 @@ job: pick-up-the-next-card
 summary: >
   Kai names a card. /phil:start settles on one open card, refuses finished or someone else's work
   unasked, claims it and reads the claim back, moves the session into a fresh or existing worktree,
-  restates the card and recommends how to work it.
+  restates the card, and discusses how to work it until Kai names a route.
 
 steps:
   - id: resolve
@@ -36,9 +36,10 @@ steps:
     emotion: settled — I am in the right place
   - id: orient
     action: >
-      Restate the card in plain English — asks, done-when, open questions — and recommend one route
-      with its reason and owning command. Launch nothing without a yes.
-    output: "ASKS / DONE WHEN / OPEN, then ROUTE: <route> — <reason>. Run it? yes / no"
+      Restate the card in plain English — asks, done-when, open questions — then weigh the installed
+      routes that fit it, each with its cost, recommend one and name the runner-up, and flag a route
+      that stacks two review loops. Launch only the route the developer names (issue 134).
+    output: "ASKS / DONE WHEN / OPEN, then ROUTE: <recommendation> — <reason>; runner-up <route>. Which route?"
     emotion: ready — the first minute goes to the work
 
 emotional_arc: unsure → reassured → committed → settled → ready  # upward

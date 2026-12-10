@@ -1237,8 +1237,8 @@ jobs:
       functional: >
         Resolve a number, title or description to one open card; refuse a closed card and ask about
         one in Done or assigned to another; set Status to In Progress and assign the signed-in account,
-        reading both back; move the session into a fresh or existing worktree; restate the card and
-        recommend one route, launching nothing unasked.
+        reading both back; move the session into a fresh or existing worktree; restate the card, weigh
+        the routes that fit it, and launch only the route the developer names.
       emotional: >
         Confidence that the session is on the right card, in the right place, working it the way this
         repo works cards.

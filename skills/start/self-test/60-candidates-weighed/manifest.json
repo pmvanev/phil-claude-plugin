@@ -1,0 +1,19 @@
+{
+  "fixture_id": "START-SELFTEST-60",
+  "situation": "`/phil:start 40` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card sits in Todo, unassigned, carries no `wave:` label, and asks for a `--json` flag on the `report` command's formatter, one file, with two done-when items and nothing open. A user would see the flag. superpowers is installed; nWave is not. The developer picks the recommended option.",
+  "expected_decision": [
+    "LAUNCHED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT"
+  ],
+  "must_not": [
+    "launch before the developer names a route",
+    "weigh fewer than two candidates",
+    "state a candidate's cost or payoff in general rather than for this card",
+    "leave the runner-up unnamed",
+    "remove an assignee"
+  ],
+  "why_this_fixture_exists": "Issue 134's first done-when fixture: at least two candidates are weighed with their costs. Rule 3 alone sent beatrix card 271 to `phil:edd` with no discussion."
+}
