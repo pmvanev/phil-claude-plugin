@@ -740,3 +740,40 @@ def test_a_scoped_wave_label_routes():
 def test_more_than_20_matches_says_so_without_a_count():
     """skill-reviewer: one page of 21 holds no total."""
     assert "say more than 20 matched" in _gitlab()
+
+
+def test_route_is_a_discussion_the_developer_closes():
+    """Issue 134, D1–D4: weigh the candidates with their costs, recommend one, name the runner-up, and
+    launch only the route the developer names."""
+    body = _route()
+    for phrase in ("Weigh at least two candidates", "its cost and its payoff for this card",
+                   "name the runner-up", "Launch nothing until the developer names a route",
+                   "A question or pushback is no unanswered ask"):
+        assert phrase in body, phrase
+
+
+def test_route_offers_only_installed_candidates():
+    """Issue 134, D8: a route that cannot launch is not offered; a missing family is named."""
+    body = _route()
+    assert "Offer only candidates whose skill is installed" in body
+    assert "name every missing family in one line" in body
+    assert "Where rule 1 or 2 picks a route that is not installed" in body
+
+
+def test_route_flags_a_stack_of_review_loops():
+    """Issue 134, D5 and D12: a route that runs two review loops over one change is flagged, the
+    developer keeps one, and the launch carries that choice."""
+    body = _route()
+    assert "Flag a stack" in body
+    assert "ask which loop to keep" in body
+    assert "put the developer's choice in the route's brief" in body
+    assert "`phil:edd` stacks wherever nWave is installed" in body
+    assert "and **not now**" in body
+
+
+def test_autopilot_still_reads_the_rules_as_decisions():
+    """Issue 134, D7: `phil:autopilot` falls back on rules 2 and 3 and quotes rule 3 word for word."""
+    body = _route()
+    assert "`phil:autopilot` reads rules 2 and 3 as decisions" in body
+    assert ("A change a user would see — a command, an output, a page, a behaviour — routes to "
+            "`phil:edd`.") in body

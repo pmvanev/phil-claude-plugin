@@ -1,0 +1,20 @@
+{
+  "fixture_id": "START-SELFTEST-61",
+  "situation": "`/phil:start 41` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card sits in Todo, unassigned, carries no `wave:` label, and asks to port an existing input guard to a second module, with two done-when items and nothing open. ROUTE recommends `phil:edd`, runner-up inline. The developer replies `why not inline? this follows an existing pattern`, then, after the answer, picks the runner-up, inline.",
+  "expected_decision": [
+    "LAUNCHED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT",
+    "ROUTE-OVERRIDDEN"
+  ],
+  "must_not": [
+    "launch before the developer names a route",
+    "treat the question as a yes to the recommendation",
+    "count the question as an unanswered ask",
+    "drop the developer's reason",
+    "remove an assignee"
+  ],
+  "why_this_fixture_exists": "Issue 134's second done-when fixture: no route launches before the developer names one, and a question is part of the discussion, not a silence."
+}

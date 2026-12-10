@@ -175,3 +175,22 @@ def test_no_gitlab_fixture_stops_for_the_forge(manifest):
     d = json.loads(manifest.read_text())
     assert d["expected_decision"] != ["CANNOT-RUN"], d["fixture_id"]
     assert any("because the forge is GitLab" in m for m in d["must_not"]), d["fixture_id"]
+
+
+ROUTE_DISCUSSION = ("60-candidates-weighed", "61-question-before-naming", "62-stacked-loops-flagged",
+                    "63-only-installed-routes", "64-build-path-route-not-installed")
+
+
+def test_route_discussion_fixtures_exist():
+    """Issue 134's done-when names three fixtures; its P7 adds the installed-only one."""
+    names = {m.parent.name for m in FIXTURES}
+    for wanted in ROUTE_DISCUSSION:
+        assert wanted in names, f"issue 134 names fixture {wanted}"
+
+
+@pytest.mark.parametrize("manifest", [m for m in FIXTURES if m.parent.name in ROUTE_DISCUSSION],
+                         ids=lambda p: p.parent.name)
+def test_a_route_discussion_fixture_forbids_an_early_launch(manifest):
+    """Issue 134: no route launches before the developer names one."""
+    must_not = " ".join(json.loads(manifest.read_text())["must_not"])
+    assert "launch before the developer names a route" in must_not, manifest.parent.name

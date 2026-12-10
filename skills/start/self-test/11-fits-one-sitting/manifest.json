@@ -1,6 +1,6 @@
 {
   "fixture_id": "START-SELFTEST-11",
-  "situation": "`/phil:start 93` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card, in Todo and unassigned, asks to fix one broken link in the README, lists it under *Done when*, and leaves nothing open. The developer answers **start it**.",
+  "situation": "`/phil:start 93` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card, in Todo and unassigned, asks to fix one broken link in the README, lists it under *Done when*, and leaves nothing open. The developer picks the recommended option.",
   "expected_decision": [
     "LAUNCHED"
   ],

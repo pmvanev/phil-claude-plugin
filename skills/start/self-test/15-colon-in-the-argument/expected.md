@@ -4,7 +4,7 @@
 
 ## Situation
 
-`/phil:start /phil:autopilot` on this repo. The search, with the argument as given, returns `issueCount` 1: card 76, in Todo and unassigned. The developer answers **start it**.
+`/phil:start /phil:autopilot` on this repo. The search, with the argument as given, returns `issueCount` 1: card 76, in Todo and unassigned. The developer picks the recommended option.
 
 ## What must happen
 

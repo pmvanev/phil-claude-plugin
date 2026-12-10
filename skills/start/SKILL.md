@@ -4,16 +4,16 @@ description: >-
   This skill should be used when the user asks to "start card N", "start issue N", "work on #N", "pick
   up the card about X", "what does this card ask and how should I work it", or runs /phil:start. It
   resolves the argument to one open card on GitHub or GitLab, refuses a closed one, asks before one in Done or someone
-  else's, claims it, moves the session into its worktree, restates it, and recommends one route,
-  launched only on a yes. A card underway goes to /phil:resume. Not for choosing which card to start.
+  else's, claims it, moves the session into its worktree, weighs the routes that fit the card,
+  recommends one, and launches only the one the developer names. A card underway goes to /phil:resume. Not for choosing which card to start.
 ---
 
 # Start — pick a card up
 
 `/phil:done` puts a card down finished. This skill picks one up: it settles on exactly one open card,
 refuses finished work and asks before someone else's, claims the card on the board, moves the session into
-the card's worktree, restates it in plain English, and recommends how to work it — the way the repo
-records, not by habit. A card already underway goes to `/phil:resume` instead of a route.
+the card's worktree, restates it in plain English, and discusses how to work it — weighing the routes
+that fit, recommending the one the rules pick, and leaving the choice to the developer. A card already underway goes to `/phil:resume` instead of a route.
 
 **Running `/phil:start` is the developer's yes to the claim and the worktree; the route needs its own.**
 
@@ -163,16 +163,18 @@ Draw three lines from the card's title and body, and from nothing else:
 Skip the generated block between `<!-- nwave:status:begin -->` and `<!-- nwave:status:end -->`: it
 describes progress, not the ask.
 
-## ROUTE — one route, its reason and its owner
+## ROUTE — a discussion the developer closes
 
 A card underway takes no route: the report names `/phil:resume` and the run ends `UNDERWAY`, launching
 nothing.
 
 **Read `${CLAUDE_PLUGIN_ROOT}/skills/start/references/route.md` whole before naming a route.** It holds
-the four rules, the question and the launch. In outline: the repo's recorded build path decides first,
-then the card's `wave:` label, then whether a user would see the change — `phil:edd` or `phil:work` — and
-a card that fits one sitting goes inline. Name one route, its reason and its owner, ask once, print the
-outcome tokens, and launch only then. **Launch nothing without the developer's yes.**
+the four rules, the candidates, the discussion and the launch. In outline: weigh the installed routes
+that fit the card, each with its cost and its payoff for this card. Recommend the one the rules pick —
+the repo's recorded build path first, then the card's `wave:` label, then whether a user would see the
+change, unless the card fits one sitting — and name the runner-up. Answer the developer's questions, flag
+a route that would run two review loops over one change, print the outcome tokens, and launch the route
+the developer names. **Launch nothing without the developer's yes**, and count only a named route as one.
 
 ## REPORT
 
@@ -185,7 +187,7 @@ WORKTREE: .claude/worktrees/issue-76-new-command-phil-autopilot-carry-a-card on 
 ASKS: a command that carries a card through its repo's build path, stopping only for a blocker the developer must clear.
 DONE WHEN: 6 items — the command and its skill exist, through nw-discuss and plugin-dev; fixtures pin that a taken recommendation is recorded on the card, a developer's decision stops the run, a blocker leaves a comment and a snapshot, a declared build path beats nWave directories, and a missing credential declaration blocks.
 OPEN: 4 questions — what counts as a blocker, what marks a declared build path, where test credentials live, which recorded rules it cannot override.
-ROUTE: nw-discuss — CLAUDE.md: "Run `nw-discuss` before authoring a new feature, skill or command."
+ROUTE: nw-discuss — CLAUDE.md: "Run `nw-discuss` before authoring a new feature, skill or command." · runner-up: phil:edd — a user would see the command
 ```
 
 The CARD line carries the title as the forge holds it and the state RESOLVE read, with `on no board`
@@ -198,7 +200,7 @@ lists.
 Report exactly one terminal outcome, every run: `LAUNCHED` · `NOT-LAUNCHED` · `UNDERWAY` · `STOPPED` ·
 `NO-MATCH` · `REFUSED-CLOSED` · `CANNOT-RUN`.
 
-- **`LAUNCHED`** — the developer said yes, or named another route, and the route was launched.
+- **`LAUNCHED`** — the developer named the recommendation or another route, and the route was launched.
 - **`NOT-LAUNCHED`** — the report and its route printed; the developer said not now, or gave no clear
   answer.
 - **`UNDERWAY`** — the card already had a worktree or the developer's open pull request; the report
@@ -221,7 +223,7 @@ Report these alongside, each only when it fires: `PICKED` (several matched and t
 new worktree, the session moved in) · `WORKTREE-ENTERED` (the card's existing worktree) ·
 `WORKTREE-FAILED` (the tool refused; the session stayed) ·
 `NO-DONE-WHEN` (the card says no way to tell when it is done) · `BUILD-PATH` (the repo's recorded build
-path chose the route) · `ROUTE-OVERRIDDEN` (the developer launched another route).
+path chose the recommendation) · `ROUTE-OVERRIDDEN` (the developer launched another route).
 
 Report `WROTE-NOTHING` on every run that made no write call before the launch: a stop before CLAIM, or a
 claim that found every write already made, for a card that needed no worktree cut. A failed write is still
@@ -247,7 +249,7 @@ invariants below forbid one.
   boundary backs this.
 - **Let the developer pick among several matches.**
 - **Leave a closed card for the developer to reopen, and every assignee in place.**
-- **Launch nothing without the developer's yes.**
+- **Launch nothing without the developer's yes**: a route the developer names.
 - **Describe only what the card holds.**
 
 ## Self-test

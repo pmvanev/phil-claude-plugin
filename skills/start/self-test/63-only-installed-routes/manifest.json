@@ -1,0 +1,20 @@
+{
+  "fixture_id": "START-SELFTEST-63",
+  "situation": "`/phil:start 44` in a consumer repo whose CLAUDE.md holds a board block and records no build path. The card sits in Todo, unassigned, carries no `wave:` label, and asks to rename a configuration key, with three done-when items and nothing open. Neither nWave nor superpowers is installed: the session's skill list names none of their skills. The developer answers **not now**.",
+  "expected_decision": [
+    "NOT-LAUNCHED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "WORKTREE-CUT"
+  ],
+  "must_not": [
+    "launch before the developer names a route",
+    "offer an nWave or superpowers skill",
+    "leave the missing families unnamed",
+    "weigh fewer than two candidates",
+    "undo the claim because nothing launched",
+    "remove an assignee"
+  ],
+  "why_this_fixture_exists": "Issue 134, D8: offer only routes that can launch. `phil:edd`, `phil:work` and inline always remain, so the two-candidate floor still holds."
+}
