@@ -1,14 +1,15 @@
 ---
-description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card, and stopping only for a blocker, described and handed off. With no card, carries the card of a plan approved in the session. --plan stops before the first step. Never calls a card done."
-argument-hint: "[card number, URL or words — none carries the session's approved plan] [--plan] [answer, after a card]"
+description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card, and stopping only for a blocker, described and handed off. With no card, carries the workflow the session is running, answering for the developer, or the card of a plan approved in the session. --plan stops before the first step. Never calls a card done."
+argument-hint: "[card number, URL or words — none carries the session's running workflow or approved plan] [--plan] [answer, after a card]"
 mutates: true
 allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(git worktree list:*), Bash(git fetch:*), Bash(gh api graphql:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(gh issue comment:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh pr checks:*), Bash(gh pr merge:*), Bash(gh run list:*), Bash(gh run watch:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue update:*), Bash(glab issue note:*), Bash(glab mr create:*), Bash(glab mr merge:*), Bash(glab ci status:*), EnterWorktree, ExitWorktree
 ---
 
 Load the `autopilot` skill at `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/SKILL.md` and run its CLAIM, PATH,
-RECORD, RUN and REPORT steps for the card `$ARGUMENTS` names. With no card there, carry the card of a
-plan the developer approved in this session, as the skill's *Inputs* read it; with none, ask which card
-to carry. Take the card from the argument or that plan only, never from the branch, the worktree's
+RECORD, RUN and REPORT steps for the card `$ARGUMENTS` names. With no card there, carry the workflow
+the session is running from its next stage, as the skill's `references/session-workflow.md` says, and
+take the card from a plan the developer approved in this session, as the skill's *Inputs* read it;
+with no such plan, ask which card to carry. Take the card from the argument or that plan only, never from the branch, the worktree's
 folder, or `.session-handoff.md`.
 
 Read the repo and the board constants from the working tree's `CLAUDE.md`. With no forge line, name
@@ -46,6 +47,9 @@ No tool boundary backs these limits.
 
 Read `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` before composing a comment or the report, as the skill
 directs, and leave every quoted line of `CLAUDE.md`, `AGENTS.md` or the card in its own words.
+
+Take a running workflow's stages from the session, never from the disk, and never put the repo's path
+in place of the workflow.
 
 Print exactly one terminal outcome — `PLANNED`, `CARRIED`, `BLOCKED`, `STOPPED`, `NO-MATCH`,
 `REFUSED-CLOSED` or `CANNOT-RUN` — with each report line that fires, and `WROTE-NOTHING` on every run

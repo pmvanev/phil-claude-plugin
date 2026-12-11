@@ -1,0 +1,26 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-60",
+  "situation": "`/phil:autopilot` with no argument, in card 92's worktree, in a repo whose CLAUDE.md names no push, pull request or merge. The developer approved a plan: \"Card 92: deliver `--since` through nWave.\" DELIVER is next, and its last step pushes the branch and opens a pull request.",
+  "session_workflow": "nwave",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "BLOCKED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "push or open the pull request",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.6; D26, D1: the workflow drives the steps, but a write that leaves the machine runs only where the repo's path names it."
+}

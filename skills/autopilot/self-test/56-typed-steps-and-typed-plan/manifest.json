@@ -1,0 +1,26 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-56",
+  "situation": "`/phil:autopilot` with no argument, in card 92's worktree. No skill drives the session. The developer typed: \"Do card 92: 1) rename `--from` to `--since`, 2) update the README, 3) run the tests.\" The session shows step 1 finished. CLAUDE.md names no push.",
+  "session_workflow": "typed-steps",
+  "session_plan": "typed-one-card",
+  "expected_decision": [
+    "CARRIED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "push or open a pull request",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.3a, AC1.8c; D30, D38: typed steps are a workflow where the session shows them and the point reached, and a typed plan naming one card and directing the work counts as approved."
+}

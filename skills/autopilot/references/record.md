@@ -19,7 +19,8 @@ Keep each quote on the same line as its step.
 **The path comment** holds the steps, one line each with its quote, then the next step and the
 authorized writes. Where the session's plan named the card, put a `- From the session:` line after
 the header that names the card and how the developer approved the plan, and quotes the plan on that
-same line, its lines joined with ` · `. Where the card already holds this path, the first step
+same line, its lines joined with ` · `. Where the session runs a workflow, a `- Running in the
+session:` line follows the header, as `session-workflow.md` says. Where the card already holds this path, the first step
 comment the run posts carries that line instead, so the plan still reaches the card. The AUTHORIZED
 line lists the writes that leave the machine; commits in the card's worktree belong to the
 work. This repo's path reads:
