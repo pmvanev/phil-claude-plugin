@@ -49,10 +49,10 @@ Issue 156 restates both. Four facts, read from the plugin on 2026-12-10, shape t
 
 The developer answered D24–D27 on 2026-12-10, taking the recommendation each time.
 
-- **[D24] The session names the workflow; the disk places its stage.** *(Developer's answer.)* A bare
-  run reads the session for the last workflow skill started and the stage it reached, then reads that
-  workflow's own files on disk to confirm the stage. Where it still cannot tell, it asks once, before
-  RUN, while the developer is still at the keyboard. Once RUN begins, nothing asks (unchanged).
+- **[D24] The session names the workflow and its stage.** *(Developer's answer, revised the same day
+  by D31.)* A bare run reads the session for the last workflow started and the stage it reached. Where
+  it cannot tell, it asks once, before RUN, while the developer is still at the keyboard. Once RUN
+  begins, nothing asks (unchanged). The disk is not read to place the stage.
 
 - **[D25] A session with no card carries on without one.** *(Developer's answer.)* The run claims
   nothing and files nothing (D9, D16 hold). Every answer it gives in the developer's place goes into
@@ -79,6 +79,40 @@ The developer answered D24–D27 on 2026-12-10, taking the recommendation each t
 - **[D29] Every answer given in the developer's place is recorded with its reason.** *(Issue 156's
   done-when; extends D6 to D25's no-card case.)*
 
+The developer answered O3–O6 later on 2026-12-10; D30–D33 record the answers.
+
+- **[D30] A workflow with no skill counts where the run can make it out.** *(Developer's answer to O3:
+  "figure out the running workflow if it can, ask if it cant".)* Steps the developer typed into the
+  session are the running workflow where the session shows them and the point reached; otherwise the
+  run asks, by D24.
+
+- **[D31] The session wins; autopilot answers for the session.** *(Developer's answer to O4:
+  "autopilot is just meant to be an autoanswerer for the session".)* Where the session and the disk
+  disagree, the run takes the session. In this mode autopilot drives nothing of its own: the session's
+  workflow runs as it would, and autopilot answers in the developer's place what that workflow asks.
+
+- **[D32] Jev's confidence is read the way nWave reads it.** *(Developer's answer to O5: "what
+  thresholds does nwave use? let's use something similar".)* nWave fixes no number. Its policy, in
+  `nw-typesafe-system-one`, sets a threshold per question and consequence, reads the whole
+  distribution rather than the chosen label, and calibrates against later outcomes. Autopilot maps its
+  bands so:
+
+  | Jev's result | Autopilot's action |
+  |---|---|
+  | High confidence, low consequence | Take the answer Jev supports |
+  | Medium confidence | Decide for itself, recording Jev's distribution beside the answer |
+  | Low confidence or `insufficient` | Decide for itself, as where Jev is unavailable (D27) |
+  | High confidence, high consequence | Check the answer against the session's own evidence before taking it |
+
+  Where nWave sends a low-confidence result to a human, autopilot decides for itself: it stands in for
+  the human, and D27 sends every Jev failure there. A high-consequence question is one of D1's kinds, a
+  blocker whatever Jev says.
+
+- **[D33] Autopilot uses nWave's key, from where nWave reads it.** *(Developer's answer to O6.)* The
+  key is the `TYPESAFE_API_KEY` environment variable. Autopilot never stores, prints or records it,
+  and treats it as a technical prerequisite, never as consent. Where `.nwave/config.json` sets
+  `"jev": "unauthorized"`, autopilot sends nothing.
+
 ## Wave: DISCUSS / [REF] Proposed decisions (the developer has not answered)
 
 - **[P1] Jev can only make the run more cautious.** A Jev judgment may turn an answer into a blocker,
@@ -88,18 +122,13 @@ The developer answered D24–D27 on 2026-12-10, taking the recommendation each t
   the run carries `phil:edd`, which owns the nWave run inside it. *Owner: developer.*
 - **[P3] An approved plan names the card; the running workflow names the steps.** Where the session
   holds both, D14 supplies the card and D24 the workflow. *Owner: developer.*
+- **[P4] Autopilot calls Jev through nWave's client where nWave is installed.** nWave ships a client,
+  `jev_decide.py`, that validates the request, keeps the key out of its output and returns a distinct
+  exit status for each failure. Calling it avoids a second client. Without nWave installed, Jev counts
+  as unavailable (D27). *Owner: developer.*
 
 ## Wave: DISCUSS / [REF] Open questions
 
-- **[O3] Does a workflow with no skill count?** A developer's own sequence of steps, typed into the
-  session, names no skill for D24 to find. Carry it as the steps the session shows, or ask? *Owner:
-  developer.*
-- **[O4] Where do the session and the disk disagree, and who wins?** For example, the session shows
-  DESIGN finished but no design record is on disk. *Owner: developer.*
-- **[O5] Which thresholds turn Jev's probabilities into a blocker?** A judgment that lands between
-  thresholds needs an outcome in the rules. *Owner: developer, after a probe against the live API.*
-- **[O6] Where does the run find Jev's key?** An environment variable the developer sets, or the
-  TypeSafe client's own configuration. *Owner: developer.*
 - **[O2] (carried)** Does a plan the developer typed count as approved?
 
 ## Wave: DISCUSS / [REF] Suggestions (not in scope)
@@ -118,15 +147,19 @@ away without restating what the session is doing.
 
 **Elevator pitch.** Before: mid-nWave on issue 92, I type `/phil:autopilot`; it reads `CLAUDE.md`,
 prints a path that is not the one running, and asks nothing about where nWave stands. After: it prints
-`RUNNING: nWave — DESIGN done, next DISTILL (session; docs/feature/<f>/ confirms)`, then carries DISTILL
+`RUNNING: nWave — DESIGN done, next DISTILL (from the session)`, then carries DISTILL
 and DELIVER, answering their questions and recording each answer on issue 92, and hands off at the end
 or at a blocker. Decision enabled: I walk away, or stop it because it misread the workflow or stage.
 
 - AC1.1 — Given a session mid-nWave with a card, when autopilot runs bare, then it names nWave and the
-  next wave, quoting what in the session and on disk showed them, and carries on from there (D24).
+  next wave, quoting what in the session showed them, and carries on from there (D24).
 - AC1.2 — Given a session mid-`phil:edd`, when autopilot runs bare, then it names edd and its next
   stage and carries on (D24).
 - AC1.3 — Given a session mid-`phil:code` or another skill-driven workflow, the same (D24).
+- AC1.3a — Given steps the developer typed into the session, with no skill, then the run carries them
+  where the session shows the point reached, and asks otherwise (D30).
+- AC1.3b — Given a session whose files on disk disagree with the stage it shows, then the run takes
+  the session's stage (D31).
 - AC1.4 — Given a session whose workflow or stage it cannot place, when autopilot runs bare, then it
   asks once before RUN, naming what it could and could not tell (D24).
 - AC1.5 — Given a running workflow and a repo path that differ, then the run keeps the workflow's
@@ -161,6 +194,10 @@ its answers in my place are better judged than its own recommendation alone.
   and records Jev's judgments beside its answer (D27).
 - AC3.2 — Given a question Jev judges to need the developer, then the run treats it as a blocker and
   hands off (P1, once answered).
+- AC3.4 — Given a low-confidence or `insufficient` Jev result, then the run decides for itself and
+  records Jev's distribution beside its answer (D32).
+- AC3.5 — Given `"jev": "unauthorized"` in `.nwave/config.json`, then the run sends Jev nothing and
+  says so (D33).
 - AC3.3 — Given no key, no network, or a Jev request that errors or times out, then the run decides
   that question for itself and its report names it as decided without Jev (D27).
 
@@ -177,9 +214,11 @@ its answers in my place are better judged than its own recommendation alone.
 | Jev says the developer is needed | P1 | proposed, AC3.2 |
 | A workflow nested in another | P2 | proposed |
 | An approved plan and a running workflow both present | P3 | proposed |
-| A workflow with no skill | O3 | open |
-| Session and disk disagree on the stage | O4 | open |
-| A compacted session that dropped the workflow | D24 | covered: the disk, then the ask |
+| A workflow with no skill → carry it, or ask | D30 | promise, AC1.3a |
+| Session and disk disagree → the session wins | D31 | promise, AC1.3b |
+| A low-confidence or `insufficient` Jev result → decide alone | D32 | promise, AC3.4 |
+| Jev refused in `.nwave/config.json` → send nothing | D33 | promise, AC3.5 |
+| A compacted session that dropped the workflow | D24 | covered: the ask |
 
 Exploration: Quint was not run. Each value is one reading of the session's content, then the run
 autopilot already performs; it holds no ordering, timing or shared state worth a bounded model. The
@@ -203,9 +242,9 @@ sad paths above were listed by hand, and the explored ones stay proposed or open
 ## Wave: DISCUSS / [REF] Driving ports & prerequisites
 
 - **Driving port:** `/phil:autopilot` with no card, typed into a session mid-workflow.
-- **Driven ports:** the session's own context; each workflow's files on disk; Jev's API (slice 03);
+- **Driven ports:** the session's own context; Jev's API (slice 03);
   then autopilot's existing ports.
-- **Prerequisites:** a TypeSafe key for slice 03 (O6).
+- **Prerequisites:** nWave's `TYPESAFE_API_KEY` for slice 03 (D33).
 
 ## Wave: DISCUSS / [REF] Walking skeleton & slices
 
@@ -213,7 +252,7 @@ sad paths above were listed by hand, and the explored ones stay proposed or open
 |---|---|---|---|
 | 01 — carry the running workflow | A bare run mid-workflow names the workflow and stage, carries it, records on the card, hands off | — | ≤1 day |
 | 02 — no card | The same with no card, recorded in the report and snapshot | 01 | ≤½ day |
-| 03 — Jev advises | Jev's judgments shape and sit beside each answer; the run decides alone where Jev fails | 01, P1, O5, O6 | ≤1 day |
+| 03 — Jev advises | Jev's judgments shape and sit beside each answer; the run decides alone where Jev fails | 01, P1, P4 | ≤1 day |
 
 Slice 01 is the skeleton: it runs through the real command, in a real session, and every later slice
 extends its answer loop. Each slice ships GitHub and GitLab together (D10).
@@ -231,9 +270,10 @@ extends its answer loop. Each slice ships GitHub and GitLab together (D10).
 
 ## Wave: DISCUSS / [REF] Decisions summary (for authoring)
 
-- **Confirmed:** D24 session then disk, ask once · D25 no card, record in the snapshot · D26 the
+- **Confirmed:** D24 the session names workflow and stage, ask once · D25 no card, record in the snapshot · D26 the
   workflow drives, the path authorizes · D27 Jev advises on the question alone, and the run decides alone where Jev fails · D28 handoff ends it ·
-  D29 every answer recorded with its reason.
+  D29 every answer recorded with its reason · D30 a skill-less workflow counts where readable · D31
+  the session wins · D32 nWave's confidence bands · D33 nWave's key, nWave's refusal.
 - **Proposed:** P1 Jev only adds caution · P2 carry the outer workflow · P3 plan names the card,
-  workflow the steps.
-- **Open:** O2, O3, O4, O5, O6.
+  workflow the steps · P4 nWave's client.
+- **Open:** O2.
