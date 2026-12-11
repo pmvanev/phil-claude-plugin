@@ -3,6 +3,8 @@
 Part of the `autopilot` skill; `../SKILL.md` governs this file as much as this file does. Read it whole
 before the first step. Comments go on the card as
 `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/record.md` says.
+On a run with a running workflow and no card, `session-workflow.md`'s *The card* overrides
+this file wherever this file assumes a card.
 
 ## The developer's standing prompt
 

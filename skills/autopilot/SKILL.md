@@ -5,8 +5,8 @@ description: >-
   "run card N on autopilot", "autopilot card N", "take this card through the build path" or "autopilot
   the plan we just agreed", "take it from here", "carry on while I'm away" or "answer for me", on
   GitHub or GitLab. With no card mid-workflow (nWave, phil:edd, phil:work or typed steps), it carries
-  that workflow from its next stage; otherwise, with no card, it carries the one card of a plan the
-  developer approved in the session, or asks which card. It
+  that workflow from its next stage, on the plan's card or on none; otherwise, with no card, it
+  carries the one card of a plan the developer approved in the session, or asks which card. It
   claims the card, reads and records the repo's build path, runs each step, and lands the
   work — push, pull or merge request, merge on a green pipeline — deciding questions by rule or
   recommendation and stopping only for a blocker, which it hands off. --plan stops before the first
@@ -31,12 +31,13 @@ would follow — print the path and write nothing.
 - **The argument** — a number, an issue URL, a title or a few words, then optionally `--plan`. Words
   after a card number or URL answer a standing blocker; with no blocker standing, the run says it
   ignored them. With no card, take the session's running workflow and the session's plan, below; with
-  no plan, ask which card to carry. No answer is `CANNOT-RUN`.
+  neither, ask which card to carry. No answer is `CANNOT-RUN`.
 - **The session's running workflow** — read first, only when the argument names no card. Read
   `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/session-workflow.md` whole: it names the workflow
   and its stage from the session alone, asks once where the session does not show them, and replaces
   PATH's steps with the workflow's stages. Then, whether or not a workflow runs, read the session's
-  plan, below, for the card.
+  plan, below, for the card. With a workflow running and no settled card, the run carries on with no
+  card, as that file says, and puts no which-card ask.
 - **The session's plan** — read only when the argument names no card; `--plan` alone names none.
   - **Settled** means the developer approved the plan — on leaving plan mode, with a yes to it, or by
     typing it themselves as an instruction that directs the work — and the plan names exactly one
@@ -46,16 +47,16 @@ would follow — print the path and write nothing.
     earlier approved plan names a different card, ask.
   - **Read it from this session's context.** After compaction, read the summary, and count it only
     where it records both the card and the approval.
-  - **Ask which card where nothing settled one**: a card the session only discussed, a plan it
-    proposed and the developer never approved, a plan naming several cards or none, or a summary that
-    dropped the approval. List above the question any cards
-    the plan named, and file none.
+  - **Ask which card where nothing settled one and no workflow runs**: a card the session only
+    discussed, a plan it proposed and the developer never approved, a plan naming several cards or none,
+    or a summary that dropped the approval. List above the question any cards the plan named, and file
+    none.
   - **Take the card from the argument or the settled plan only**; the branch, the worktree's folder,
     and `.session-handoff.md` name none.
-  - **Print `FROM SESSION: issue <n> — <how>:`**, with `<how>` one of `the plan you approved on
-    leaving plan mode`, `the plan you said yes to`, `the plan you typed`, or `the plan the compacted
-    summary records you approved`. Quote the plan and the approval, and hand the card to RESOLVE as though the argument
-    had named it.
+  - **Print `FROM SESSION: issue <n> — <how>:`**, with `<how>` one of `the plan you approved on leaving
+    plan mode`, `the plan you said yes to`, `the plan you typed`, or `the plan the compacted summary
+    records you approved`. Quote the plan and the approval, and hand the card to RESOLVE as though the
+    argument had named it.
   - **Keep the path's steps and authorized writes as PATH reads them**; the plan guides only the step
     it covers.
 - **The repo, the board constants and the developer** — as `/phil:start`'s *Inputs* section reads them.
@@ -69,12 +70,12 @@ would follow — print the path and write nothing.
 ## Asking
 
 **Every ask this skill puts follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/decision-request.md`.** Load it
-before the first ask. The asks come before the run: the which-workflow ask, put only where the
-session does not show its running workflow or its stage; the which-card ask above, put only where the
-session settled no plan; and every ask `/phil:start`'s steps put — which of several cards, narrower words, going on past a card in Done or
-Blocked, someone else's card or a session in another worktree, which of several worktrees, entering a
-locked one, and, on GitLab, which label is In Progress. Once RUN begins, nothing asks: RUN's rules
-decide each question.
+before the first ask. The asks come before the run: the which-workflow ask, put only where the session
+does not show its running workflow or its stage; the which-card ask above, put only where the session
+settled no plan and runs no workflow; and every ask `/phil:start`'s steps put — which of several cards,
+narrower words, going on past a card in Done or Blocked, someone else's card or a session in another
+worktree, which of several worktrees, entering a locked one, and, on GitLab, which label is In Progress.
+Once RUN begins, nothing asks: RUN's rules decide each question.
 
 ## CLAIM — through `/phil:start`'s steps
 
@@ -85,7 +86,7 @@ the build path replaces the route. Where start's text sends the run to DESCRIBE 
 with a terminal outcome before the claim, end it there. In the `EnterWorktree` call's reasoning, say the
 developer typed `/phil:autopilot`, which asks for the card's worktree.
 
-Four changes:
+Five changes:
 
 - **A bare run's card** — where the session's plan settled the card, give start that card's number
   as its argument, so start puts no which-card ask.
@@ -96,6 +97,8 @@ Four changes:
   Where start entered the card's worktree, the session is there; where it cut nothing — an open pull
   or merge request, or a surviving branch, with no worktree here — say the session is not in the
   card's worktree, and run no step: `PLANNED`.
+- **No card** — with a workflow running and no settled card, skip CLAIM entirely, as
+  `references/session-workflow.md` says.
 - **A failed claim or worktree** — after `CLAIM-FAILED` or `WORKTREE-FAILED`, go on to PATH and RECORD,
   and run no step: `PLANNED`.
 
@@ -144,31 +147,35 @@ it, and a step after it waits for it. Where only `(yours)` steps remain, print `
 **List the authorized writes.** Starting the run authorizes only the writes the path names that leave
 the machine, each beside the number of the step that names it: a push, a pull or merge request, a merge
 once its pipeline passes. Commits in the card's worktree belong to the work. A write no step names is
-not authorized, however usual, and a close never is. An authorized pull or merge request names the card as `issue <n>`, never after a closing
-keyword such as `Closes`, `Fixes` or `Resolves`, which would close the card when it merges. A fallback
-path names none: print `AUTHORIZED: none — the fallback path names no write`.
+not authorized, however usual, and a close never is. An authorized pull or merge request names the card,
+where there is one, as `issue <n>`, never after a closing keyword such as `Closes`, `Fixes` or
+`Resolves`, which would close the card when it merges. A fallback path names none: print `AUTHORIZED:
+none — the fallback path names no write`.
 
 ## RECORD — the path on the card
 
 Read `${CLAUDE_PLUGIN_ROOT}/rules/writing.md` before composing any comment or the report, and apply it
 to every word this run composes. Read `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/record.md`
-whole, then post the path comment as it says, unless the card holds it already.
+whole, then post the path comment as it says, unless the card holds it already. With no card, skip
+RECORD.
 
 ## RUN — the steps
 
 With `--plan`, stop before the first step of the path: `PLANNED`. Otherwise read
 `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/run.md` whole and run the path as it says: from the
 first step not done, each through the command, skill or agent that owns it, every question decided by a
-recorded rule, a blocker or the recommendation, each step's decisions posted on the card. A blocker is
-described on the card. Every run that reaches RUN prints its report, then hands off through
-`/phil:handoff`.
+recorded rule, a blocker or the recommendation, each step's decisions posted on the card, or, with no
+card, in the report's DECIDED list. A blocker is described the same way. Every run that reaches RUN
+prints its report, then hands off through `/phil:handoff`.
 
 ## REPORT
 
-Repeat the RUNNING line, where the session runs a workflow, and the FROM SESSION line *Inputs*
-printed, where the session's plan named the card; `/phil:start`'s CARD, claim and
-worktree lines; the PATH lines as the comment holds them; the AUTHORIZED line; one line per step run, with its decisions counted; then where the run stopped and the
-next step. Print it before the handoff, which is the run's last act. Record lines:
+Repeat the RUNNING line where the session runs a workflow, and the NO CARD line where it carries no
+card, with the DECIDED list in place of the claim, worktree and record lines. Repeat the FROM SESSION
+line *Inputs* printed, where the session's plan named the card; `/phil:start`'s CARD, claim and worktree
+lines; the PATH lines as the comment holds or would hold them; the AUTHORIZED line; one line per step
+run, with its decisions counted; then where the run stopped and the next step. Print it before the
+handoff, which is the run's last act. Record lines:
 
 ```
 RECORDED: the path comment on the card — read back
@@ -191,38 +198,41 @@ End with the outcome tokens.
 Report exactly one terminal outcome, every run: `PLANNED` · `CARRIED` · `BLOCKED` · `STOPPED` ·
 `NO-MATCH` · `REFUSED-CLOSED` · `CANNOT-RUN`.
 
-- **`PLANNED`** — the run printed and recorded the path and ran no step: `--plan`, a failed claim or
-  worktree, or a card underway with no worktree here.
+- **`PLANNED`** — the run printed the path, recorded it on a card where there is one, and ran no step:
+  `--plan`, a failed claim or worktree, or a card underway with no worktree here.
 - **`CARRIED`** — the run stopped at a `(yours)` step or the path's end, whether or not it ran a step.
 - **`BLOCKED`** — a question, a check or a permission needs the developer; the run posted the blocker
-  comment, or says the post failed.
+  comment, says the post failed, or, with no card, wrote it under DECIDED.
 - **`STOPPED`** — the developer stopped at one of `/phil:start`'s asks.
 - **`NO-MATCH`** — the argument named no open card in this repo; nothing was filed.
 - **`REFUSED-CLOSED`** — the card is closed.
-- **`CANNOT-RUN`** — the run could not begin: no card, no settled plan, and no answer to the ask; no
+- **`CANNOT-RUN`** — the run could not begin: no card, no settled plan, no running workflow, and no
+  answer to the ask; no
   answer to the which-workflow ask; no
   forge line; no signed-in account; or a failed read before the claim.
 
 Report these alongside, each only when it fires:
 
 - Autopilot's own: `DECLARED-PATH` (read from the repo's prose) · `FALLBACK-PATH` (none declared) ·
-  `SESSION-WORKFLOW` (the steps are the stages of the workflow the session was running) ·
-  `RECORDED` (the path comment posted and read back) · `ALREADY-RECORDED` (the same path was there;
-  nothing posted) · `RECORD-FAILED` · `DONE-IS-YOURS` (a step closes the card or calls it done; printed
-  as the developer's, authorized for no one) · `UNDERWAY` (the card had a worktree, an open pull or
-  merge request, or a surviving branch) · `RESUMED` (step comments moved the start past what the disk
-  shows; never on a session-workflow run) · `LANDED` (the request merged on a green pipeline, and the default branch read green after) ·
-  `HANDED-OFF` (`/phil:handoff` wrote its snapshot) · `WROTE-NOTHING` (no write call, as
-  `/phil:start` counts them: a claim write, a fetch, a cut worktree, a comment or note, or any write a
-  step made is a write; entering a worktree is not).
+  `SESSION-WORKFLOW` (the steps are the stages of the workflow the session was running) · `NO-CARD` (a
+  running workflow carried with no card: nothing claimed, nothing commented, the answers in the report
+  and the handoff) · `RECORDED` (the path comment posted and read back) · `ALREADY-RECORDED` (the same
+  path was there; nothing posted) · `RECORD-FAILED` · `DONE-IS-YOURS` (a step closes the card or calls
+  it done; printed as the developer's, authorized for no one) · `UNDERWAY` (the card had a worktree, an
+  open pull or merge request, or a surviving branch) · `RESUMED` (step comments moved the start past
+  what the disk shows; never on a session-workflow run) · `LANDED` (the request merged on a green
+  pipeline, and the default branch read green after) · `HANDED-OFF` (`/phil:handoff` wrote its snapshot)
+  · `WROTE-NOTHING` (no write call, as `/phil:start` counts them: a claim write, a fetch, a cut
+  worktree, a comment or note, or any write a step made is a write; entering a worktree is not).
 - Carried from `/phil:start`: `PICKED` · `ANOTHERS-CARD` · `OPEN-IN-DONE` · `CLAIMED` · `NO-BOARD-BLOCK`
   · `NOT-ASSIGNED` · `CLAIM-FAILED` · `READ-BACK-MISMATCH` · `WORKTREE-CUT` · `WORKTREE-ENTERED` ·
   `WORKTREE-FAILED`.
 
 ## Invariants
 
-- **Land only on green**: push without force, name the card in the request without a closing keyword,
-  merge only on a pipeline the forge reports green, with the head commit matched, and delete no branch.
+- **Land only on green**: push without force, name the card in the request, where there is one, without
+  a closing keyword, merge only on a pipeline the forge reports green, with the head commit matched, and
+  delete no branch.
 - **Write on the forge, in autopilot's own calls, only the claim, the comments and the landing**:
   `/phil:start`'s writes, `gh issue comment` or `glab issue note`, and the push, the request and the
   merge. File no card, and edit no card's body. A launched skill, agent or `/phil:handoff` writes under
@@ -230,8 +240,8 @@ Report these alongside, each only when it fires:
 - **Leave done to the developer**: run no `/phil:done`, close no card, authorize no close.
 - **Send only `query` documents through `gh api graphql`, and only GETs through `glab api`.**
 - **Attribute no answer to the developer**: the run calls no question tool once RUN begins, and records
-  as the developer's only their own words, quoted: an answer to a blocker, or their approval of the
-  session's plan.
+  as the developer's only their own words, quoted: an answer to a blocker, on the card or, with no card,
+  in the session; or their approval of the session's plan.
 - **Quote the repo's lines in their own words**, and print no step without its line.
 - **Authorize only what a step names.**
 - **Leave a closed card for the developer to reopen, and every assignee in place.**
@@ -240,7 +250,8 @@ Report these alongside, each only when it fires:
   the repo's path, which supplies only the writes.
 - **Take a bare run's card only from a plan the developer approved in this session**, naming exactly
   one card, or from the developer's answer to the which-card ask; never from the branch, the
-  worktree's folder, or `.session-handoff.md`.
+  worktree's folder, or `.session-handoff.md`. With a workflow running and no such card, carry on with
+  none, and put every answer in the report and the handoff in place of a card comment.
 
 ## Self-test
 

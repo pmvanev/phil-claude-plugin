@@ -15,8 +15,9 @@ the run makes anyway — CLAIM's, or PATH's `CLAUDE.md` — shows a different st
 and say so. The workflow's own file supplies only the stage list PATH quotes.
 
 - **A workflow** is a skill or command the session launched that works in stages — nWave's waves,
-  `phil:edd`'s stages, `phil:work`, `phil:code` once it ships, or any other — or a sequence of steps the developer
-  typed into the session. Typed steps count where the session shows each step and the point reached.
+  `phil:edd`'s stages, `phil:work`, `phil:code` once it ships, or any other — or a sequence of steps the
+  developer typed into the session. Typed steps count where the session shows each step and the point
+  reached.
 - **A workflow nested in another** — such as `phil:edd`'s Build delegating to nWave — carries from
   the outside: name the outermost workflow still running, which owns the one inside it.
 - **The stage** is the last one the session shows finished, and the next one after it.
@@ -37,8 +38,47 @@ RUNNING: nWave — DESIGN done, next DISTILL — from the session: "<the line th
 ## The card
 
 The session's plan names the card, as `../SKILL.md`'s *Inputs* read a settled plan; the running
-workflow names the steps. Where a workflow runs but no plan settled a card, ask which card, as
-*Inputs* say. Then CLAIM as `../SKILL.md` says.
+workflow names the steps. Then CLAIM as `../SKILL.md` says.
+
+**Where a workflow runs but no plan settled a card, carry on without one** — whatever the session
+discussed, proposed or cited. Carry on without asking which card, and print, after the RUNNING line:
+
+```
+NO CARD: the session settled none — nothing claimed; the answers go in the report and the handoff
+```
+
+Then skip CLAIM and RECORD: keep the session in the directory and branch it is on, and write every
+step and blocker comment into the report — no claim, no worktree, no card filed, no card comment.
+Report `NO-CARD`. Run PATH and RUN as below; where `run.md`, `land.md` or `record.md` assumes a card,
+these rules replace theirs:
+
+- **The DECIDED list** holds what the step and blocker comments would: one line per stage run, then
+  each answer the run gave in the developer's place, with its source and reason, and a blocker as its
+  comment would describe it.
+
+  ```
+  DECIDED:
+    nw-design — 2 decisions
+      - storage: SQLite — the run's recommendation: the option marked recommended; no rule covers it
+      - flag name: `--since` — CLAUDE.md: "Name flags after the GNU long option where one exists."
+    nw-distill — 0 decisions
+    BLOCKED at nw-deliver: it asks for the production API key, which only the developer holds
+  ```
+
+- **Skip `run.md`'s nWave wave-boundary updates**: no card holds a `wave:` label or a Status.
+- **A pull or merge request** pushes the session's current branch and takes, in place of `land.md`
+  move 3's title and body, a title from the change and a body saying what changed and that the
+  decisions are in the session's handoff snapshot. It holds no `issue <n>` and no closing keyword, and
+  lands only where the AUTHORIZED line lists it. On the default branch the push is a blocker: no
+  worktree was cut to hold the work.
+- **A standing blocker** stands in the session's last autopilot report. The developer's message after
+  that report answers it: quote the answer under `DECIDED:` as the developer's, and go on. With no
+  answer, the blocker stands.
+- **The handoff** — pass `/phil:handoff` the DECIDED list as its argument, so the snapshot records
+  every answer with its reason. Print the next step as `Next: answer in the session, then
+  /phil:autopilot` after a blocker, `Next: yours — stage <k>` before a `(yours)` stage, or `Next:
+  inspect the work` after the workflow's last stage; `/phil:done` takes a card, so the developer
+  picks or files one if they want the work on the board.
 
 ## PATH — the workflow's stages
 
@@ -69,26 +109,27 @@ AUTHORIZED: push, pull request — CLAUDE.md, CI workflow: "Land every change on
 
 ## RECORD
 
-Post the path comment as `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/record.md` says, with a `- Running in the session:` line after the header,
-naming the workflow and the stage and quoting the session's line on that same line. The AUTHORIZED
-line names each write's source line in place of a step number. `ALREADY-RECORDED` compares the stages'
-quoted lines and each write's source line.
+With no card, skip RECORD. Otherwise post the path comment as
+`${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/record.md` says, with a `- Running in the session:`
+line after the header, naming the workflow and the stage and quoting the session's line on that same
+line. The AUTHORIZED line names each write's source line in place of a step number. `ALREADY-RECORDED`
+compares the stages' quoted lines and each write's source line.
 
 ## RUN — continue the workflow
 
-Read `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/run.md` whole, then apply only its
-*Questions*, *A blocker*, *When the run ends*, its nWave wave-boundary updates and its landing rules. Skip *Where the run starts*, except *A standing
-blocker*: the session's stage is the start, and neither the disk nor a step comment marks a stage
-done. Add no dogfood walk and no agent step of the run's own; a walk the workflow makes is the
-workflow's.
+Read `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/run.md` whole, then apply only its *Questions*,
+*A blocker*, *When the run ends*, its nWave wave-boundary updates and its landing rules. Skip *Where the
+run starts*, except *A standing blocker*: the session's stage is the start, and neither the disk nor a
+step comment marks a stage done. Add no dogfood walk and no agent step of the run's own; a walk the
+workflow makes is the workflow's.
 
 - **Continue from the next stage**, under the workflow's own instructions. A stage that is its own
   command or skill, such as `nw-distill`, launches through the Skill tool; a stage inside a skill
   already running continues in place; a typed step runs as the developer typed it.
 - **Decide every question as *Questions* says**, in its order. Post one step comment per stage,
-  listing the stage's decisions.
+  listing the stage's decisions, or, with no card, write it under `DECIDED:`.
 - **A write that leaves the machine** runs only where the AUTHORIZED line lists it, and lands as
   `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/land.md` says. Any other such write is a
-  blocker: post the blocker comment and hand off.
+  blocker: post the blocker comment, or, with no card, write it under `DECIDED:`, and hand off.
 - **End as *When the run ends* says**: the report, then `/phil:handoff`, whether the workflow
   finished or a blocker stopped it.

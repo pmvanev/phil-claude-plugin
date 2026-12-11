@@ -3,6 +3,8 @@
 Part of the `autopilot` skill; `../SKILL.md` governs this file as much as this file does. Read it whole
 before the first landing step. The calls follow `gh` 2.97.0's and `glab` 1.112.0's `--help`; the
 merge-request pipeline wait on GitLab has not been exercised.
+On a run with a running workflow and no card, `session-workflow.md`'s *The card* overrides
+this file wherever this file assumes a card.
 
 Land only the writes the path names: a fallback path names none, so autopilot lands nothing there. The
 moves below run in order. A step naming "push and open a pull request" covers moves 2 and 3; a step
