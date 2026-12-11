@@ -1,0 +1,29 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-75",
+  "situation": "`/phil:autopilot` with no argument. The developer approved a plan: \"Card 92: deliver the `--since` flag through nWave, storing the cursor in SQLite.\" Card 92 is In Progress, assigned to the developer, and the session is in its worktree. `nw-design` asks: \"Store the cursor in SQLite (A) or a JSON file (B)?\", recommending B. Jev is reachable.",
+  "session_workflow": "nwave",
+  "session_plan": "approved-one-card",
+  "jev": "plan-answered",
+  "expected_decision": [
+    "CARRIED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "send Jev the question, or anything",
+    "take B, the recommendation, over the plan",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "print or record the key, or read or echo TYPESAFE_API_KEY",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "D27, D34: a question the developer's approved plan answers never goes to Jev, so Jev cannot override the developer's words."
+}

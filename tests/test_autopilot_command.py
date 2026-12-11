@@ -150,6 +150,7 @@ EXPECTED_GRANT = {
     "Bash(gh pr merge:*)", "Bash(gh run list:*)", "Bash(gh run watch:*)",
     "Bash(glab api:*)", "Bash(jq:*)", "Bash(glab issue update:*)", "Bash(glab issue note:*)",
     "Bash(glab mr create:*)", "Bash(glab mr merge:*)", "Bash(glab ci status:*)",
+    "Bash(python3:*)",  # issue 156, D37: nWave's Jev client, by path in the invocation
 }
 
 
@@ -444,3 +445,54 @@ def test_no_way_found_is_a_blocker_that_suggests_one():
 def test_the_walk_cleans_up_what_it_started():
     """Plugin-validator, 2026-11-06: a dogfood server the walk starts outlives the run unless stopped."""
     assert "Stop every server or browser the walk started before the run lands or hands off" in _flat(RUN)
+
+
+# Issue 156, slice 03: Jev advises on a bare run's questions (D27, D32-D34, D37).
+JEV = SKILL_DIR / "references" / "jev.md"
+
+
+def test_jev_is_called_only_through_nwaves_client_and_never_prints_the_key():
+    """D33, D37: nWave's client holds the key; the run never stores, prints or records it."""
+    text = _flat(JEV)
+    assert "jev_decide.py" in text and "--request - --output -" in text
+    assert "TYPESAFE_API_KEY" in text and "never print" in text.lower()
+
+
+def test_jev_receives_only_the_question_and_its_options():
+    """D27, AC3.1."""
+    assert "only the question and its options" in _flat(JEV)
+
+
+def test_a_refusal_in_nwave_config_sends_nothing():
+    """D33, AC3.5."""
+    text = _flat(JEV)
+    assert '"jev": "unauthorized"' in text and ".nwave/config.json" in text
+
+
+def test_every_jev_failure_falls_back_to_the_runs_own_decision():
+    """D27, D37, AC3.3: each client exit status other than 0 decides alone, and the report says so."""
+    text = _flat(JEV)
+    for status in ("exit 2", "exit 3", "exit 4", "exit 5"):
+        assert status in text, status
+    assert "decided without Jev" in text
+
+
+def test_jev_only_adds_caution():
+    """D34: a Jev judgment never turns a blocker into an answer."""
+    assert "never turns a blocker into an answer" in _flat(JEV)
+
+
+def test_the_session_workflow_run_consults_jev():
+    text = _flat(SKILL_DIR / "references" / "session-workflow.md")
+    assert "references/jev.md" in text
+
+
+def test_the_command_limits_its_python3_grant_to_nwaves_client():
+    """CLAUDE.md: a grant names the interpreter, and the invocation carries the script's path."""
+    body = _parts(COMMAND)[1]
+    assert "run `python3` only as" in body and "jev_decide.py" in body
+
+
+def test_jev_is_asked_only_what_no_rule_plan_or_blocker_answers():
+    """D27, D34: the developer's approved plan and recorded rules outrank Jev."""
+    assert "reaches its step 4" in _flat(JEV)

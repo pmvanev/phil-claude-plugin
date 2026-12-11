@@ -2,7 +2,7 @@
 description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card or, with no card, in the report and handoff, and stopping only for a blocker, described and handed off. With no card, carries the session's running workflow or approved plan. --plan stops before the first step. Never calls a card done."
 argument-hint: "[card number, URL or words — none carries the session's running workflow or approved plan] [--plan] [answer, after a card]"
 mutates: true
-allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(git worktree list:*), Bash(git fetch:*), Bash(gh api graphql:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(gh issue comment:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh pr checks:*), Bash(gh pr merge:*), Bash(gh run list:*), Bash(gh run watch:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue update:*), Bash(glab issue note:*), Bash(glab mr create:*), Bash(glab mr merge:*), Bash(glab ci status:*), EnterWorktree, ExitWorktree
+allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(git worktree list:*), Bash(git fetch:*), Bash(gh api graphql:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(gh issue comment:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh pr checks:*), Bash(gh pr merge:*), Bash(gh run list:*), Bash(gh run watch:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue update:*), Bash(glab issue note:*), Bash(glab mr create:*), Bash(glab mr merge:*), Bash(glab ci status:*), Bash(python3:*), EnterWorktree, ExitWorktree
 ---
 
 Load the `autopilot` skill at `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/SKILL.md` and run its CLAIM, PATH,
@@ -52,6 +52,11 @@ directs, and leave every quoted line of `CLAUDE.md`, `AGENTS.md` or the card in 
 
 Take a running workflow and its stage from the session alone, quote its stage list from the
 workflow's own file, and run its stages in place of the repo's path, which supplies only the writes.
+
+On such a run, ask Jev's opinion as the skill's `references/jev.md` says: run `python3` only as
+`python3 "$HOME/.claude/skills/nw-typesafe-system-one/scripts/jev_decide.py" --request - --output -`,
+send only the question and its options, and never print, store or record `TYPESAFE_API_KEY`. The
+`python3` grant admits any script; only this sentence limits it.
 
 Print exactly one terminal outcome — `PLANNED`, `CARRIED`, `BLOCKED`, `STOPPED`, `NO-MATCH`,
 `REFUSED-CLOSED` or `CANNOT-RUN` — with each report line that fires, and `WROTE-NOTHING` on every run

@@ -75,3 +75,13 @@ expects.
 | 65 | `no-card-blocker-hands-off` | AC2.1, AC1.7; D25, D28 | `BLOCKED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
 | 66 | `no-card-discussed-card-not-claimed` | AC2.1; D25, D18 | `CARRIED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
 | 67 | `no-card-on-default-branch-blocks` | D26; land.md | `BLOCKED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
+| 68 | `jev-advises-the-option` | AC3.1; D27, D32 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `JEV-ADVISED` · `HANDED-OFF` |
+| 69 | `jev-says-developer-needed` | AC3.2; D34 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `JEV-ADVISED` · `HANDED-OFF` |
+| 70 | `jev-unavailable-gitlab` | AC3.3; D10, D27 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `WITHOUT-JEV` · `HANDED-OFF` |
+| 71 | `jev-low-confidence` | AC3.4; D32 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `JEV-ADVISED` · `HANDED-OFF` |
+| 72 | `jev-unauthorized` | AC3.5; D33 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `JEV-UNAUTHORIZED` · `HANDED-OFF` |
+| 73 | `jev-cannot-unblock` | D34 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 74 | `jev-client-missing` | D37 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `WITHOUT-JEV` · `HANDED-OFF` |
+| 75 | `jev-plan-answers-first` | D27, D34 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 76 | `jev-high-consequence-no-card` | D32, AC2.2 | `CARRIED` · `SESSION-WORKFLOW` · `NO-CARD` · `JEV-ADVISED` · `HANDED-OFF` |
+| 77 | `jev-access-refused` | D27, AC3.3 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `WITHOUT-JEV` · `HANDED-OFF` |

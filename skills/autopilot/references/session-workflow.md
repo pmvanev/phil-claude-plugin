@@ -126,10 +126,14 @@ workflow makes is the workflow's.
 - **Continue from the next stage**, under the workflow's own instructions. A stage that is its own
   command or skill, such as `nw-distill`, launches through the Skill tool; a stage inside a skill
   already running continues in place; a typed step runs as the developer typed it.
-- **Decide every question as *Questions* says**, in its order. Post one step comment per stage,
-  listing the stage's decisions, or, with no card, write it under `DECIDED:`.
+- **Decide every question as *Questions* says**, in its order, asking Jev's opinion as
+  `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/jev.md` says; read that file whole before the first
+  question. Post one step comment per stage, listing the stage's decisions, or, with no card, write it
+  under `DECIDED:`.
 - **A write that leaves the machine** runs only where the AUTHORIZED line lists it, and lands as
   `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/land.md` says. Any other such write is a
   blocker: post the blocker comment, or, with no card, write it under `DECIDED:`, and hand off.
 - **End as *When the run ends* says**: the report, then `/phil:handoff`, whether the workflow
-  finished or a blocker stopped it.
+  finished or a blocker stopped it. After a blocker on a run with a card, print `Next: answer on the
+  card, then /phil:autopilot`, with no card number: a bare run carries the session's workflow again,
+  and finds the answer on the card.

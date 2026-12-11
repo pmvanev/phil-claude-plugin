@@ -239,6 +239,8 @@ its answers in my place are better judged than its own recommendation alone.
 | A compacted session that dropped the workflow | D24 | covered: the ask |
 | No card, on the default branch, at a landing → blocker | D26, `land.md`'s existing rule | covered at build, slice 02 |
 | No card, a blocker answered → the developer's next message in the session answers it | D25 | covered at build, slice 02 |
+| A Jev request malformed (exit 2) or its response invalid (exit 4) → decide that question alone, keep asking Jev | D27 | covered at build, slice 03 |
+| A question that cannot be read without code → ask Jev nothing about it | D27 | covered at build, slice 03 |
 
 Exploration: DISCUSS ran no Quint model. Each value is one reading of the session's content, then the run
 autopilot already performs; it holds no ordering, timing or shared state worth a bounded model. The
