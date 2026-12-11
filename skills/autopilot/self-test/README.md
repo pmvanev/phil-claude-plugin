@@ -60,3 +60,13 @@ expects.
 | 50 | `bare-compacted-without-approval` | AC1.9, D21 | `CANNOT-RUN` · `WROTE-NOTHING` |
 | 51 | `bare-cited-cards-do-not-count` | AC1.10, D22 | `PLANNED` · `CLAIMED` · `WORKTREE-CUT` · `DECLARED-PATH` · `RECORDED` |
 | 52 | `bare-two-plans-asks` | AC1.11, D22 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 53 | `running-nwave-carried` | AC1.1, AC1.5, AC1.8b; D24, D26, D36 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 54 | `running-edd-answers-recorded` | AC1.2, AC1.7; D24, D28, D29 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 55 | `running-phil-code-gitlab` | AC1.3, AC1.8; D10, D24 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `LANDED` · `HANDED-OFF` |
+| 56 | `typed-steps-and-typed-plan` | AC1.3a, AC1.8c; D30, D38 | `CARRIED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 57 | `session-beats-disk` | AC1.3b; D31 | `PLANNED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` |
+| 58 | `workflow-unclear-asks-once` | AC1.4; D24 | `PLANNED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` |
+| 59 | `nested-carries-the-outer` | AC1.8a; D35 | `PLANNED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` |
+| 60 | `unnamed-landing-blocks` | AC1.6; D26, D1 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 61 | `workflow-blocker-hands-off` | AC1.7; D28 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
+| 62 | `musing-plan-asks` | AC1.8c; D38 | `CANNOT-RUN` · `WROTE-NOTHING` |

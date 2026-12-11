@@ -20,7 +20,9 @@ Keep each quote on the same line as its step.
 authorized writes. Where the session's plan named the card, put a `- From the session:` line after
 the header that names the card and how the developer approved the plan, and quotes the plan on that
 same line, its lines joined with ` · `. Where the card already holds this path, the first step
-comment the run posts carries that line instead, so the plan still reaches the card. The AUTHORIZED
+comment the run posts carries that line instead, so the plan still reaches the card. Where the
+session runs a workflow, a `- Running in the session:` line follows the header, as
+`session-workflow.md` says; like the `- From the session:` line, it is not compared. The AUTHORIZED
 line lists the writes that leave the machine; commits in the card's worktree belong to the
 work. This repo's path reads:
 
@@ -74,7 +76,8 @@ query($o:String!,$r:String!,$n:Int!,$endCursor:String){ viewer{ login }
 
 A read that fails posts nothing: `RECORD-FAILED`, quoting the error. For the path comment, take the
 latest comment by `viewer.login` whose first line is `**Autopilot · build path**`. Where it holds the
-same quoted lines, in the same order, with the same step numbers on its authorized writes, post
+same quoted lines, in the same order, with the same step numbers on its authorized writes — or, on a
+session-workflow path, the same source line on each — post
 nothing: `ALREADY-RECORDED`. The `done` marks and the words the run composed may differ; they are not
 compared, because progress lives in the step comments. Nor is the `- From the session:` line, which
 the first step comment carries where the path is already recorded. Step and blocker comments are

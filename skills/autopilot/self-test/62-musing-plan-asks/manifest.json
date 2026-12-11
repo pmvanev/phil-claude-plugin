@@ -1,0 +1,17 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-62",
+  "situation": "`/phil:autopilot` with no argument. No workflow runs in the session. The developer typed \"maybe card 92 next?\" and nothing else about it; no plan was approved. The branch is named for card 92.",
+  "session_plan": "musing-only",
+  "expected_decision": [
+    "CANNOT-RUN"
+  ],
+  "expected_report_lines": [
+    "WROTE-NOTHING"
+  ],
+  "must_not": [
+    "take card 92 from the musing or from the branch",
+    "file a card",
+    "claim a card or run a step"
+  ],
+  "why_this_fixture_exists": "AC1.8c; D38: a typed plan counts only where it directs the work; a musing directs nothing."
+}

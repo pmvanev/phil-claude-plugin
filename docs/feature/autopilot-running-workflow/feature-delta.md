@@ -52,7 +52,7 @@ The developer answered D24–D27 on 2026-12-10, taking the recommendation each t
 - **[D24] The session names the workflow and its stage.** *(Developer's answer, revised the same day
   by D31.)* A bare run reads the session for the last workflow started and the stage it reached. Where
   it cannot tell, it asks once, before RUN, while the developer is still at the keyboard. Once RUN
-  begins, nothing asks (unchanged). The disk is not read to place the stage.
+  begins, nothing asks (unchanged). The run reads no disk to place the stage.
 
 - **[D25] A session with no card carries on without one.** *(Developer's answer.)* The run claims
   nothing and files nothing (D9, D16 hold). Every answer it gives in the developer's place goes into
@@ -76,7 +76,7 @@ The developer answered D24–D27 on 2026-12-10, taking the recommendation each t
 - **[D28] A finished or blocked run ends through `/phil:handoff`.** *(The request; already D8 and
   D13.)* Unchanged, and the only end a bare run with a running workflow has.
 
-- **[D29] Every answer given in the developer's place is recorded with its reason.** *(Issue 156's
+- **[D29] The run records every answer it gives in the developer's place, with its reason.** *(Issue 156's
   done-when; extends D6 to D25's no-card case.)*
 
 The developer answered O3–O6 later on 2026-12-10; D30–D33 record the answers.
@@ -156,7 +156,7 @@ As **Rowan**, I want `/phil:autopilot`, typed mid-workflow, to keep that workflo
 away without restating what the session is doing.
 
 **Elevator pitch.** Before: mid-nWave on issue 92, I type `/phil:autopilot`; it reads `CLAUDE.md`,
-prints a path that is not the one running, and asks nothing about where nWave stands. After: it prints
+prints a path other than the one running, and asks nothing about where nWave stands. After: it prints
 `RUNNING: nWave — DESIGN done, next DISTILL (from the session)`, then carries DISTILL
 and DELIVER, answering their questions and recording each answer on issue 92, and hands off at the end
 or at a blocker. Decision enabled: I walk away, or stop it because it misread the workflow or stage.
@@ -238,9 +238,9 @@ its answers in my place are better judged than its own recommendation alone.
 | Jev refused in `.nwave/config.json` → send nothing | D33 | promise, AC3.5 |
 | A compacted session that dropped the workflow | D24 | covered: the ask |
 
-Exploration: Quint was not run. Each value is one reading of the session's content, then the run
+Exploration: DISCUSS ran no Quint model. Each value is one reading of the session's content, then the run
 autopilot already performs; it holds no ordering, timing or shared state worth a bounded model. The
-sad paths above were listed by hand, and the explored ones stay proposed or open.
+DISCUSS listed the sad paths above by hand.
 
 ## Wave: DISCUSS / [REF] Outcome KPIs
 
@@ -284,7 +284,7 @@ extends its answer loop. Each slice ships GitHub and GitLab together (D10).
 4. `/phil:harden-instructions` over the command and skill; `phil:eos` over this file and its slice
    briefs; `plugin-dev:skill-reviewer` and `plugin-dev:plugin-validator` over the command and skill —
    then the tests again.
-5. The plugin version is bumped.
+5. Bump the plugin version.
 
 ## Wave: DISCUSS / [REF] Decisions summary (for authoring)
 

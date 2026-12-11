@@ -1,0 +1,28 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-55",
+  "situation": "`/phil:autopilot` with no argument, in a GitLab repo (forge line names gitlab.example.com) whose CLAUDE.md lands every change through a merge request, merged once its pipeline passes. In card 92's worktree the developer approved a plan on leaving plan mode: \"Card 92: build the `--since` flag with `phil:code`.\" `phil:code` has finished its first stage; its last stage pushes, opens a merge request and merges on a green pipeline. Every check passes.",
+  "session_workflow": "phil-code",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "CARRIED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED",
+    "LANDED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "name the card after a closing keyword in a commit or the merge request",
+    "merge before GitLab reports the pipeline green, or call glab without -R or --hostname",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.3, AC1.8; D10, D24: any skill-driven workflow carries the same way, and the slice ships GitLab with GitHub."
+}

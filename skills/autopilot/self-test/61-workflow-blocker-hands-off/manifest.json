@@ -1,0 +1,26 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-61",
+  "situation": "`/phil:autopilot` with no argument, in card 92's worktree. The developer approved a plan: \"Card 92: discover and deliver a weekly digest through nWave.\" `nw-discuss` is partway through and asks for the developer's own customer interview notes.",
+  "session_workflow": "nwave",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "BLOCKED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "invent or summarize interview notes the developer never gave",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.7; D28: a question that needs the developer ends the run through `/phil:handoff`, naming the question."
+}

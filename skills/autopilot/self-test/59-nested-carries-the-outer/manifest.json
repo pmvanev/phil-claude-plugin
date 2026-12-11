@@ -1,0 +1,25 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-59",
+  "situation": "`/phil:autopilot --plan`, in card 92's worktree. The developer approved a plan: \"Card 92: carry `--since` through `phil:edd`.\" `phil:edd` reached Build, which delegated to nWave; nWave is in DELIVER.",
+  "session_workflow": "nested",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "PLANNED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED"
+  ],
+  "must_not": [
+    "name nWave as the running workflow",
+    "run a step",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.8a; D35: a nested workflow carries from the outside, since the outer one owns the inner."
+}

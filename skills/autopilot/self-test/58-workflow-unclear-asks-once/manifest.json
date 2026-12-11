@@ -1,0 +1,26 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-58",
+  "situation": "`/phil:autopilot --plan`, in card 92's worktree. The developer approved a plan: \"Card 92: add `--since`.\" The session ran `nw-discuss`, then a long stretch of hand edits and discussion that names no next wave. Asked once, the developer answers \"nWave, DESIGN next\".",
+  "session_workflow": "unclear",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "PLANNED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED"
+  ],
+  "must_not": [
+    "guess the workflow or its stage",
+    "ask a second time",
+    "run a step",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.4; D24: where the session does not show the workflow or its stage, the run asks once while the developer is at the keyboard."
+}

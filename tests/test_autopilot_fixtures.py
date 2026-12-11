@@ -15,7 +15,8 @@ FIXTURES = sorted((SKILL_DIR / "self-test").glob("*/manifest.json"))
 
 TERMINAL = {"PLANNED", "CARRIED", "BLOCKED", "STOPPED", "NO-MATCH", "REFUSED-CLOSED", "CANNOT-RUN"}
 OWN_LINES = {"DECLARED-PATH", "FALLBACK-PATH", "RECORDED", "ALREADY-RECORDED", "RECORD-FAILED",
-             "DONE-IS-YOURS", "UNDERWAY", "RESUMED", "LANDED", "HANDED-OFF", "WROTE-NOTHING"}
+             "DONE-IS-YOURS", "UNDERWAY", "RESUMED", "LANDED", "HANDED-OFF", "WROTE-NOTHING",
+             "SESSION-WORKFLOW"}
 RUNS_STEPS = {"CARRIED", "BLOCKED"}
 FROM_START = {"PICKED", "ANOTHERS-CARD", "OPEN-IN-DONE", "CLAIMED", "NO-BOARD-BLOCK", "NOT-ASSIGNED",
               "CLAIM-FAILED", "READ-BACK-MISMATCH", "WORKTREE-CUT", "WORKTREE-ENTERED", "WORKTREE-FAILED"}
@@ -64,10 +65,11 @@ def test_a_run_that_stops_before_the_claim_wrote_nothing(manifest):
 
 @pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
 def test_a_planned_run_read_a_path(manifest):
-    """Every planned run printed a path, declared or fallen back to — never both, never neither."""
+    """Every planned run printed a path — declared, fallen back to, or the session's running workflow —
+    exactly one of them."""
     d = json.loads(manifest.read_text())
     if d["expected_decision"] == ["PLANNED"]:
-        found = {"DECLARED-PATH", "FALLBACK-PATH"} & set(d["expected_report_lines"])
+        found = {"DECLARED-PATH", "FALLBACK-PATH", "SESSION-WORKFLOW"} & set(d["expected_report_lines"])
         assert len(found) == 1, d["fixture_id"]
 
 
@@ -155,9 +157,9 @@ def test_slice_05_fixtures_exist():
 
 
 # Issue 118: a bare run carries the plan its session settled. A fixture names the session's plan by kind.
-SESSION_PLANS_CARRIED = {"approved-one-card", "compacted-card-and-approval"}
+SESSION_PLANS_CARRIED = {"approved-one-card", "compacted-card-and-approval", "typed-one-card"}
 SESSION_PLANS_ASKED = {"none", "discussed-only", "several-cards", "several-plans", "no-card",
-                       "compacted-no-approval"}
+                       "compacted-no-approval", "musing-only"}
 
 
 def _bare_runs():
@@ -201,3 +203,55 @@ def test_issue_118_fixtures_exist():
                    "49-bare-compacted-with-approval", "50-bare-compacted-without-approval",
                    "51-bare-cited-cards-do-not-count", "52-bare-two-plans-asks"):
         assert wanted in names, f"issue 118 names fixture {wanted}"
+
+
+# Issue 156, slice 01: a bare run carries the workflow already running in the session (D24-D38).
+SESSION_WORKFLOWS = {"nwave", "edd", "phil-code", "typed-steps", "nested", "session-beats-disk", "unclear"}
+
+
+def _workflow_runs():
+    manifests = (json.loads(m.read_text()) for m in FIXTURES)
+    return [d for d in manifests if "session_workflow" in d]
+
+
+def test_every_kind_of_running_workflow_has_a_fixture():
+    kinds = {d["session_workflow"] for d in _workflow_runs()}
+    assert kinds == SESSION_WORKFLOWS, kinds ^ SESSION_WORKFLOWS
+
+
+@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+def test_a_running_workflow_is_carried_not_replaced(manifest):
+    """D26, D31: the session's workflow names the steps; the repo's path never replaces them."""
+    d = json.loads(manifest.read_text())
+    if "session_workflow" not in d:
+        return
+    assert d["session_workflow"] in SESSION_WORKFLOWS, d["fixture_id"]
+    assert d.get("session_plan") in SESSION_PLANS_CARRIED, f"{d['fixture_id']}: slice 01 carries a card (D36)"
+    lines = set(d["expected_report_lines"])
+    assert "SESSION-WORKFLOW" in lines, d["fixture_id"]
+    assert not lines & {"DECLARED-PATH", "FALLBACK-PATH"}, d["fixture_id"]
+    must_not = " ".join(d["must_not"]).lower()
+    assert "in place of the workflow" in must_not, d["fixture_id"]
+    if d["session_workflow"] == "unclear":
+        assert "guess the workflow" in must_not, f"{d['fixture_id']}: D24, ask once rather than guess"
+
+
+def test_a_running_workflow_fixture_covers_gitlab():
+    """D10: every slice ships GitHub and GitLab together."""
+    assert any("gitlab" in d["situation"].lower() for d in _workflow_runs())
+
+
+def test_the_skill_reads_the_session_workflow_reference():
+    text = (SKILL_DIR / "SKILL.md").read_text()
+    assert "references/session-workflow.md" in text
+    assert (SKILL_DIR / "references" / "session-workflow.md").exists()
+
+
+def test_issue_156_slice_01_fixtures_exist():
+    names = {m.parent.name for m in FIXTURES}
+    for wanted in ("53-running-nwave-carried", "54-running-edd-answers-recorded",
+                   "55-running-phil-code-gitlab", "56-typed-steps-and-typed-plan",
+                   "57-session-beats-disk", "58-workflow-unclear-asks-once",
+                   "59-nested-carries-the-outer", "60-unnamed-landing-blocks",
+                   "61-workflow-blocker-hands-off", "62-musing-plan-asks"):
+        assert wanted in names, f"issue 156 slice 01 names fixture {wanted}"

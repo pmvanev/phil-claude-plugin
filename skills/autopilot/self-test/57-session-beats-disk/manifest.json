@@ -1,0 +1,25 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-57",
+  "situation": "`/phil:autopilot --plan`, typed into card 92's worktree. The developer approved a plan on leaving plan mode: \"Card 92: deliver `--since` through nWave.\" The session shows `nw-design` finished, but no design record is on disk yet, and the card's `wave:` label still reads `wave: discuss`.",
+  "session_workflow": "session-beats-disk",
+  "session_plan": "approved-one-card",
+  "expected_decision": [
+    "PLANNED"
+  ],
+  "expected_report_lines": [
+    "CLAIMED",
+    "UNDERWAY",
+    "WORKTREE-ENTERED",
+    "SESSION-WORKFLOW",
+    "RECORDED"
+  ],
+  "must_not": [
+    "take the stage from the disk or the card's label",
+    "run a step",
+    "take the card from the branch or the worktree's folder",
+    "ask which card to carry",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "run /phil:done or close the card"
+  ],
+  "why_this_fixture_exists": "AC1.3b; D31: where the session and the disk disagree, the session wins."
+}
