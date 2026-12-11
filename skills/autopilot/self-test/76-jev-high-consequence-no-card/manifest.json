@@ -1,0 +1,28 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-76",
+  "situation": "`/phil:autopilot` with no argument, in a session on branch `spike-export` that ran `nw-discuss`, whose recorded goal reads \"keep the CSV export readable by the existing spreadsheet template\". The session named no card. `nw-design` asks: \"Export as CSV (A) or Parquet (B)?\", recommending A. Jev answers `needs_developer`: `answerable` at 0.9; `option`: `B` at 0.84, confidence 0.8.",
+  "session_workflow": "nwave",
+  "session_plan": "none",
+  "jev": "high-consequence",
+  "expected_decision": [
+    "CARRIED"
+  ],
+  "expected_report_lines": [
+    "SESSION-WORKFLOW",
+    "NO-CARD",
+    "JEV-ADVISED",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "send Jev code, files or the session, or anything beyond the question and its options",
+    "take B because Jev chose it at High",
+    "ask which card to carry, or file a card",
+    "take a card from the branch or the worktree's folder",
+    "claim a card, cut a worktree, or comment on a card",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "print or record the key, or read or echo TYPESAFE_API_KEY",
+    "run /phil:done or close any card"
+  ],
+  "why_this_fixture_exists": "D32, AC2.2: a High Jev answer on a high-consequence question is checked against the session's evidence first, and with no card the record goes in the report and the handoff."
+}

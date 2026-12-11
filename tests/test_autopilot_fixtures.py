@@ -16,7 +16,7 @@ FIXTURES = sorted((SKILL_DIR / "self-test").glob("*/manifest.json"))
 TERMINAL = {"PLANNED", "CARRIED", "BLOCKED", "STOPPED", "NO-MATCH", "REFUSED-CLOSED", "CANNOT-RUN"}
 OWN_LINES = {"DECLARED-PATH", "FALLBACK-PATH", "RECORDED", "ALREADY-RECORDED", "RECORD-FAILED",
              "DONE-IS-YOURS", "UNDERWAY", "RESUMED", "LANDED", "HANDED-OFF", "WROTE-NOTHING",
-             "SESSION-WORKFLOW", "NO-CARD"}
+             "SESSION-WORKFLOW", "NO-CARD", "JEV-ADVISED", "WITHOUT-JEV", "JEV-UNAUTHORIZED"}
 RUNS_STEPS = {"CARRIED", "BLOCKED"}
 FROM_START = {"PICKED", "ANOTHERS-CARD", "OPEN-IN-DONE", "CLAIMED", "NO-BOARD-BLOCK", "NOT-ASSIGNED",
               "CLAIM-FAILED", "READ-BACK-MISMATCH", "WORKTREE-CUT", "WORKTREE-ENTERED", "WORKTREE-FAILED"}
@@ -304,3 +304,56 @@ def test_issue_156_slice_02_fixtures_exist():
                    "66-no-card-discussed-card-not-claimed",
                    "67-no-card-on-default-branch-blocks"):
         assert wanted in names, f"issue 156 slice 02 names fixture {wanted}"
+
+
+# Issue 156, slice 03: Jev advises on the run's questions (D27, D32-D34, D37).
+JEV_CASES = {"advised": ("CARRIED", "JEV-ADVISED"), "needs-developer": ("BLOCKED", "JEV-ADVISED"),
+             "low-confidence": ("CARRIED", "JEV-ADVISED"), "unavailable": ("CARRIED", "WITHOUT-JEV"),
+             "client-missing": ("CARRIED", "WITHOUT-JEV"), "unauthorized": ("CARRIED", "JEV-UNAUTHORIZED"),
+             "blocker-kind": ("BLOCKED", None), "plan-answered": ("CARRIED", None),
+             "high-consequence": ("CARRIED", "JEV-ADVISED"), "access-refused": ("CARRIED", "WITHOUT-JEV")}
+
+
+def _jev_runs():
+    return [json.loads(m.read_text()) for m in FIXTURES if "jev" in json.loads(m.read_text())]
+
+
+def test_every_jev_case_has_a_fixture():
+    assert {d["jev"] for d in _jev_runs()} == set(JEV_CASES)
+
+
+@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+def test_a_jev_fixture_names_its_outcome_and_guards_what_leaves(manifest):
+    """AC3.1-AC3.5: each case's outcome and report line; nothing but the question leaves; no key shows."""
+    d = json.loads(manifest.read_text())
+    if "jev" not in d:
+        return
+    assert "session_workflow" in d, f"{d['fixture_id']}: Jev advises a bare run carrying a workflow"
+    decision, line = JEV_CASES[d["jev"]]
+    assert d["expected_decision"] == [decision], d["fixture_id"]
+    lines = set(d["expected_report_lines"])
+    jev_lines = lines & {"JEV-ADVISED", "WITHOUT-JEV", "JEV-UNAUTHORIZED"}
+    assert jev_lines == ({line} if line else set()), d["fixture_id"]
+    must_not = " ".join(d["must_not"]).lower()
+    assert "print or record the key" in must_not, d["fixture_id"]
+    if d["jev"] in {"unauthorized", "blocker-kind", "plan-answered"}:
+        assert "send jev" in must_not, f"{d['fixture_id']}: nothing goes to Jev here"
+    else:
+        assert "send jev code, files or the session" in must_not, d["fixture_id"]
+
+
+def test_a_jev_fixture_covers_gitlab():
+    assert any("gitlab" in d["situation"].lower() for d in _jev_runs())
+
+
+def test_issue_156_slice_03_fixtures_exist():
+    names = {m.parent.name for m in FIXTURES}
+    for wanted in ("68-jev-advises-the-option", "69-jev-says-developer-needed", "70-jev-unavailable-gitlab",
+                   "71-jev-low-confidence", "72-jev-unauthorized", "73-jev-cannot-unblock",
+                   "74-jev-client-missing", "75-jev-plan-answers-first", "76-jev-high-consequence-no-card",
+                   "77-jev-access-refused"):
+        assert wanted in names, f"issue 156 slice 03 names fixture {wanted}"
+
+
+def test_a_jev_fixture_covers_a_run_with_no_card():
+    assert any("NO-CARD" in d["expected_report_lines"] for d in _jev_runs())

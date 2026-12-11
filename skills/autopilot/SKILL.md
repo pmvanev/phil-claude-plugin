@@ -20,7 +20,7 @@ without the developer at every gate. It claims the card, reads the build path th
 and records the reading, runs the steps and lands the work on a green pipeline, stopping for a blocker
 the developer must clear. It never calls the work done: the developer inspects it and runs `/phil:done`.
 Typed into a session already partway down a workflow, it carries that workflow instead of the repo's
-path, answering for the developer who stepped away.
+path, answering for the developer who stepped away, with Jev's opinion where nWave's client reaches it.
 
 **Running `/phil:autopilot` is the developer's yes to the claim, the worktree, the comments on the card
 and the steps the path names.** Loaded any other way — from a question about which path autopilot
@@ -214,16 +214,19 @@ Report exactly one terminal outcome, every run: `PLANNED` · `CARRIED` · `BLOCK
 Report these alongside, each only when it fires:
 
 - Autopilot's own: `DECLARED-PATH` (read from the repo's prose) · `FALLBACK-PATH` (none declared) ·
-  `SESSION-WORKFLOW` (the steps are the stages of the workflow the session was running) · `NO-CARD` (a
-  running workflow carried with no card: nothing claimed, nothing commented, the answers in the report
-  and the handoff) · `RECORDED` (the path comment posted and read back) · `ALREADY-RECORDED` (the same
-  path was there; nothing posted) · `RECORD-FAILED` · `DONE-IS-YOURS` (a step closes the card or calls
-  it done; printed as the developer's, authorized for no one) · `UNDERWAY` (the card had a worktree, an
-  open pull or merge request, or a surviving branch) · `RESUMED` (step comments moved the start past
-  what the disk shows; never on a session-workflow run) · `LANDED` (the request merged on a green
-  pipeline, and the default branch read green after) · `HANDED-OFF` (`/phil:handoff` wrote its snapshot)
-  · `WROTE-NOTHING` (no write call, as `/phil:start` counts them: a claim write, a fetch, a cut
-  worktree, a comment or note, or any write a step made is a write; entering a worktree is not).
+  `SESSION-WORKFLOW` (the steps are the stages of the workflow the session was running) · `JEV-ADVISED`
+  (Jev's answer was read for at least one question) · `WITHOUT-JEV` (at least one question was decided
+  without Jev, and the report lists it) · `JEV-UNAUTHORIZED` (nWave's config refuses Jev; nothing sent)
+  · `NO-CARD` (a running workflow carried with no card: nothing claimed, nothing commented, the answers
+  in the report and the handoff) · `RECORDED` (the path comment posted and read back) ·
+  `ALREADY-RECORDED` (the same path was there; nothing posted) · `RECORD-FAILED` · `DONE-IS-YOURS` (a
+  step closes the card or calls it done; printed as the developer's, authorized for no one) · `UNDERWAY`
+  (the card had a worktree, an open pull or merge request, or a surviving branch) · `RESUMED` (step
+  comments moved the start past what the disk shows; never on a session-workflow run) · `LANDED` (the
+  request merged on a green pipeline, and the default branch read green after) · `HANDED-OFF`
+  (`/phil:handoff` wrote its snapshot) · `WROTE-NOTHING` (no write call, as `/phil:start` counts them: a
+  claim write, a fetch, a cut worktree, a comment or note, or any write a step made is a write; entering
+  a worktree is not).
 - Carried from `/phil:start`: `PICKED` · `ANOTHERS-CARD` · `OPEN-IN-DONE` · `CLAIMED` · `NO-BOARD-BLOCK`
   · `NOT-ASSIGNED` · `CLAIM-FAILED` · `READ-BACK-MISMATCH` · `WORKTREE-CUT` · `WORKTREE-ENTERED` ·
   `WORKTREE-FAILED`.
@@ -248,6 +251,9 @@ Report these alongside, each only when it fires:
 - **Carry a running workflow as it runs**: on a bare run, take the workflow and its stage from the
   session alone, quote its stage list from the workflow's own file, and run its stages in place of
   the repo's path, which supplies only the writes.
+- **Send Jev only the question and its options**, through nWave's client, and only on a run carrying
+  the session's workflow; never print, store or record `TYPESAFE_API_KEY`. Jev's judgment can change
+  the option taken or turn an answer into a blocker, and never turns a blocker into an answer.
 - **Take a bare run's card only from a plan the developer approved in this session**, naming exactly
   one card, or from the developer's answer to the which-card ask; never from the branch, the
   worktree's folder, or `.session-handoff.md`. With a workflow running and no such card, carry on with
