@@ -107,7 +107,9 @@ session to "proceed with your recommendations", which settled D19–D21.
 
 ## Wave: DISCUSS / [REF] Open questions
 
-- **[O2] Does a plan the developer typed themselves count as approved?** For example, the developer
+- **[O2] Does a plan the developer typed themselves count as approved?** *Answered 2026-12-10 as
+  D38 in `docs/feature/autopilot-running-workflow/feature-delta.md`: yes, where it names one card and
+  directs the work.* For example, the developer
   writes "Do card 92: add `--since`" and runs `/phil:autopilot`. D14 counts only an approved exit from
   plan mode or a yes to a proposal, so today the run asks. *Owner: developer.*
 
@@ -220,6 +222,6 @@ of that same resolution, so none forms a slice alone.
   filing · D17 the path governs · D18 never the branch · D19 `--plan` alone is bare · D20 GitLab
   through `/phil:start` · D21 a compacted summary counts only with card and approval · D22 the
   card the plan carries out, from the latest plan · D23 the plan answers a step's question.
-- **Open:** O2 a plan the developer typed.
+- **Open:** none; O2 answered by D38 of `autopilot-running-workflow`.
 - **Constraints:** never a card from the branch, the worktree, or the snapshot; never a filed card;
   never a step skipped or a write authorized because the session's plan said so.
