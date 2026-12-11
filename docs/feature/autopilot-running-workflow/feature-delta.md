@@ -113,23 +113,33 @@ The developer answered O3–O6 later on 2026-12-10; D30–D33 record the answers
   and treats it as a technical prerequisite, never as consent. Where `.nwave/config.json` sets
   `"jev": "unauthorized"`, autopilot sends nothing.
 
-## Wave: DISCUSS / [REF] Proposed decisions (the developer has not answered)
+## Wave: DISCUSS / [REF] Decisions taken on recommendation
 
-- **[P1] Jev can only make the run more cautious.** A Jev judgment may turn an answer into a blocker,
-  never a blocker into an answer: D1's three kinds still stop the run whatever Jev says. *Owner:
-  developer.*
-- **[P2] A nested workflow carries from the outside.** Where `phil:edd`'s Build delegates to nWave,
-  the run carries `phil:edd`, which owns the nWave run inside it. *Owner: developer.*
-- **[P3] An approved plan names the card; the running workflow names the steps.** Where the session
-  holds both, D14 supplies the card and D24 the workflow. *Owner: developer.*
-- **[P4] Autopilot calls Jev through nWave's client where nWave is installed.** nWave ships a client,
-  `jev_decide.py`, that validates the request, keeps the key out of its output and returns a distinct
-  exit status for each failure. Calling it avoids a second client. Without nWave installed, Jev counts
-  as unavailable (D27). *Owner: developer.*
+The developer took the recommendation on D34–D38 on 2026-12-10 ("your recommendations sound good",
+then "go for it").
+
+- **[D34] Jev can only make the run more cautious.** *(Was P1.)* A Jev judgment may turn an answer
+  into a blocker, never a blocker into an answer: D1's three kinds still stop the run whatever Jev
+  says. nWave's own policy agrees: a Jev result never stands for a human decision. The cost accepted:
+  Jev now and then stops a run on a question the run could have answered.
+- **[D35] A nested workflow carries from the outside.** *(Was P2.)* Where `phil:edd`'s Build delegates
+  to nWave, the run carries `phil:edd`, which owns the nWave run inside it.
+- **[D36] An approved plan names the card; the running workflow names the steps.** *(Was P3.)* Where
+  the session holds both, D14 supplies the card and D24 the workflow.
+- **[D37] Autopilot calls Jev through nWave's client where nWave is installed.** *(Was P4.)* nWave
+  ships a client, `jev_decide.py`, that validates the request, keeps the key out of its output and
+  returns a distinct exit status for each failure; calling it avoids a second client. Without nWave,
+  or where the client moved or failed, Jev counts as unavailable and the run decides alone (D27). The
+  cost accepted: phil depends on a file nWave owns, and a change there silently drops Jev until noticed.
+- **[D38] A plan the developer typed counts as approved where it names one card and directs the
+  work.** *(Answers O2, carried from `docs/feature/autopilot-session-plan/feature-delta.md`; it
+  extends D14.)* "Do card 92: add `--since`" is the developer's own instruction, as binding as a yes to
+  a proposal. "Maybe card 92 next?" directs nothing, so the run asks which card. It fits D31: what the
+  developer typed in the session is the session's plan.
 
 ## Wave: DISCUSS / [REF] Open questions
 
-- **[O2] (carried)** Does a plan the developer typed count as approved?
+None.
 
 ## Wave: DISCUSS / [REF] Suggestions (not in scope)
 
@@ -170,6 +180,12 @@ or at a blocker. Decision enabled: I walk away, or stop it because it misread th
   records the question, the answer and its reason (D29); given one of D1's kinds, it describes the
   blocker and runs `/phil:handoff` (D28).
 - AC1.8 — Given a GitLab forge line, the same as AC1.1 (D10).
+- AC1.8a — Given `phil:edd` delegating its Build to nWave, then the run names and carries `phil:edd`
+  (D35).
+- AC1.8b — Given an approved plan naming one card and a running workflow, then the run takes the
+  plan's card and the workflow's steps (D36).
+- AC1.8c — Given a plan the developer typed, naming one card and directing the work, then a bare run
+  takes that card as an approved plan's (D38); given one that only muses about a card, it asks.
 - AC1.9 — Given a session with no workflow running, then a bare run behaves as today: an approved
   plan or the which-card ask (D14).
 
@@ -193,7 +209,7 @@ its answers in my place are better judged than its own recommendation alone.
 - AC3.1 — Given a question and a reachable Jev, then the run sends only the question and its options,
   and records Jev's judgments beside its answer (D27).
 - AC3.2 — Given a question Jev judges to need the developer, then the run treats it as a blocker and
-  hands off (P1, once answered).
+  hands off (D34).
 - AC3.4 — Given a low-confidence or `insufficient` Jev result, then the run decides for itself and
   records Jev's distribution beside its answer (D32).
 - AC3.5 — Given `"jev": "unauthorized"` in `.nwave/config.json`, then the run sends Jev nothing and
@@ -211,9 +227,11 @@ its answers in my place are better judged than its own recommendation alone.
 | No workflow running → today's bare run | D14 | promise, AC1.9 |
 | No card → carry on, record in the snapshot | D25 | promise, AC2.1–2.2 |
 | Jev unavailable or its inference fails → the run decides for itself, said so | D27 | promise, AC3.3 |
-| Jev says the developer is needed | P1 | proposed, AC3.2 |
-| A workflow nested in another | P2 | proposed |
-| An approved plan and a running workflow both present | P3 | proposed |
+| Jev says the developer is needed → blocker | D34 | promise, AC3.2 |
+| A workflow nested in another → carry the outer | D35 | promise, AC1.8a |
+| An approved plan and a running workflow both present | D36 | promise, AC1.8b |
+| A typed plan that only muses about a card → ask | D38 | promise, AC1.8c |
+| nWave's client missing or failing → decide alone | D37 | promise, AC3.3 |
 | A workflow with no skill → carry it, or ask | D30 | promise, AC1.3a |
 | Session and disk disagree → the session wins | D31 | promise, AC1.3b |
 | A low-confidence or `insufficient` Jev result → decide alone | D32 | promise, AC3.4 |
@@ -252,7 +270,7 @@ sad paths above were listed by hand, and the explored ones stay proposed or open
 |---|---|---|---|
 | 01 — carry the running workflow | A bare run mid-workflow names the workflow and stage, carries it, records on the card, hands off | — | ≤1 day |
 | 02 — no card | The same with no card, recorded in the report and snapshot | 01 | ≤½ day |
-| 03 — Jev advises | Jev's judgments shape and sit beside each answer; the run decides alone where Jev fails | 01, P1, P4 | ≤1 day |
+| 03 — Jev advises | Jev's judgments shape and sit beside each answer; the run decides alone where Jev fails | 01 | ≤1 day |
 
 Slice 01 is the skeleton: it runs through the real command, in a real session, and every later slice
 extends its answer loop. Each slice ships GitHub and GitLab together (D10).
@@ -274,6 +292,6 @@ extends its answer loop. Each slice ships GitHub and GitLab together (D10).
   workflow drives, the path authorizes · D27 Jev advises on the question alone, and the run decides alone where Jev fails · D28 handoff ends it ·
   D29 every answer recorded with its reason · D30 a skill-less workflow counts where readable · D31
   the session wins · D32 nWave's confidence bands · D33 nWave's key, nWave's refusal.
-- **Proposed:** P1 Jev only adds caution · P2 carry the outer workflow · P3 plan names the card,
-  workflow the steps · P4 nWave's client.
-- **Open:** O2.
+- **Taken on recommendation:** D34 Jev only adds caution · D35 carry the outer workflow · D36 plan
+  names the card, workflow the steps · D37 nWave's client · D38 a typed plan naming one card counts.
+- **Open:** none.
