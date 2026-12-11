@@ -9,12 +9,13 @@ place at its questions. It adds no step of its own.
 
 ## Find the running workflow
 
-Read the session's own context; after compaction, read its summary. Never read the disk, the branch,
-the worktree's folder or `.session-handoff.md` to find the workflow or its stage. Where a record on
-disk disagrees with the session, take the session's stage and say the disk differs.
+Find the workflow and its stage in the session's own context alone — after compaction, in its
+summary — never on disk, in the branch, the worktree's folder or `.session-handoff.md`. Where a read
+the run makes anyway — CLAIM's, or PATH's `CLAUDE.md` — shows a different stage, take the session's
+and say so. The workflow's own file supplies only the stage list PATH quotes.
 
 - **A workflow** is a skill or command the session launched that works in stages — nWave's waves,
-  `phil:edd`'s stages, `phil:code`, `phil:work`, or any other — or a sequence of steps the developer
+  `phil:edd`'s stages, `phil:work`, `phil:code` once it ships, or any other — or a sequence of steps the developer
   typed into the session. Typed steps count where the session shows each step and the point reached.
 - **A workflow nested in another** — such as `phil:edd`'s Build delegating to nWave — carries from
   the outside: name the outermost workflow still running, which owns the one inside it.
@@ -22,10 +23,10 @@ disk disagrees with the session, take the session's stage and say the disk diffe
 - **No workflow running** — a session that launched none, or whose workflow ended: skip this file. The
   bare run reads the session's plan as `../SKILL.md`'s *Inputs* say.
 
-**Ask once where the session does not show the workflow or its stage.** Put the ask before CLAIM,
-while the developer is still at the keyboard, as `../SKILL.md`'s *Asking* says: name what the session
-showed and what it did not, offer the readings it supports, and recommend one. Never guess. No answer
-is `CANNOT-RUN`.
+**Ask once, rather than guess, where the session does not show the workflow or its stage.** Put the
+ask before CLAIM, while the developer is still at the keyboard, as `../SKILL.md`'s *Asking* says: name
+what the session showed and what it did not, offer the readings it supports, and recommend one. No
+answer is `CANNOT-RUN`.
 
 Print, before the CARD line:
 
@@ -60,26 +61,34 @@ Print the reading as PATH prints any path, under this heading:
 ```
 PATH (the session's workflow — nWave, from the session):
   1. nw-discuss (done) — ~/.claude/skills/nw-discuss/SKILL.md: "<its first line>"
-  4. nw-distill — …
+  2. nw-design (done) — …
+  3. nw-distill — …
+  4. nw-deliver — …
 AUTHORIZED: push, pull request — CLAUDE.md, CI workflow: "Land every change on `main` through a pull request: …"
 ```
 
 ## RECORD
 
-Post the path comment as `record.md` says, with a `- Running in the session:` line after the header,
+Post the path comment as `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/record.md` says, with a `- Running in the session:` line after the header,
 naming the workflow and the stage and quoting the session's line on that same line. The AUTHORIZED
 line names each write's source line in place of a step number. `ALREADY-RECORDED` compares the stages'
-quoted lines.
+quoted lines and each write's source line.
 
 ## RUN — continue the workflow
 
+Read `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/run.md` whole, then apply only its
+*Questions*, *A blocker*, *When the run ends*, its nWave wave-boundary updates and its landing rules. Skip *Where the run starts*, except *A standing
+blocker*: the session's stage is the start, and neither the disk nor a step comment marks a stage
+done. Add no dogfood walk and no agent step of the run's own; a walk the workflow makes is the
+workflow's.
+
 - **Continue from the next stage**, under the workflow's own instructions. A stage that is its own
-  command or skill, such as `nw-distill`, launches through the Skill tool as `run.md` says; a stage
-  inside a skill already running continues in place; a typed step runs as the developer typed it.
-- **Decide every question as `run.md`'s *Questions* say**, in its order. Post one step comment per
-  stage, listing the stage's decisions.
+  command or skill, such as `nw-distill`, launches through the Skill tool; a stage inside a skill
+  already running continues in place; a typed step runs as the developer typed it.
+- **Decide every question as *Questions* says**, in its order. Post one step comment per stage,
+  listing the stage's decisions.
 - **A write that leaves the machine** runs only where the AUTHORIZED line lists it, and lands as
-  `land.md` says. Any other such write is a blocker: post the blocker comment and hand off.
-- **In nWave**, keep `run.md`'s wave-boundary updates.
-- **End as `run.md`'s *When the run ends* says**: the report, then `/phil:handoff`, whether the
-  workflow finished or a blocker stopped it.
+  `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/land.md` says. Any other such write is a
+  blocker: post the blocker comment and hand off.
+- **End as *When the run ends* says**: the report, then `/phil:handoff`, whether the workflow
+  finished or a blocker stopped it.

@@ -3,11 +3,10 @@ name: autopilot
 description: >-
   This skill should be used when the user runs /phil:autopilot, or asks to "carry card N hands-off",
   "run card N on autopilot", "autopilot card N", "take this card through the build path" or "autopilot
-  the plan we just agreed", or types /phil:autopilot mid-workflow to step away, on GitHub or GitLab.
-  Run with no card in a session partway down a workflow — nWave, phil:edd, phil:code or any other —
-  it carries that workflow from its next stage, answering its questions in the developer's place.
-  Otherwise, run with no card, it carries the one card of a plan the developer approved in the
-  session, and asks which card where the session settled none. It
+  the plan we just agreed", "take it from here", "carry on while I'm away" or "answer for me", on
+  GitHub or GitLab. With no card mid-workflow (nWave, phil:edd, phil:work or typed steps), it carries
+  that workflow from its next stage; otherwise, with no card, it carries the one card of a plan the
+  developer approved in the session, or asks which card. It
   claims the card, reads and records the repo's build path, runs each step, and lands the
   work — push, pull or merge request, merge on a green pipeline — deciding questions by rule or
   recommendation and stopping only for a blocker, which it hands off. --plan stops before the first
@@ -36,7 +35,8 @@ would follow — print the path and write nothing.
 - **The session's running workflow** — read first, only when the argument names no card. Read
   `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/references/session-workflow.md` whole: it names the workflow
   and its stage from the session alone, asks once where the session does not show them, and replaces
-  PATH's steps with the workflow's stages. With none running, read the session's plan as below.
+  PATH's steps with the workflow's stages. Then, whether or not a workflow runs, read the session's
+  plan, below, for the card.
 - **The session's plan** — read only when the argument names no card; `--plan` alone names none.
   - **Settled** means the developer approved the plan — on leaving plan mode, with a yes to it, or by
     typing it themselves as an instruction that directs the work — and the plan names exactly one
@@ -211,7 +211,7 @@ Report these alongside, each only when it fires:
   nothing posted) · `RECORD-FAILED` · `DONE-IS-YOURS` (a step closes the card or calls it done; printed
   as the developer's, authorized for no one) · `UNDERWAY` (the card had a worktree, an open pull or
   merge request, or a surviving branch) · `RESUMED` (step comments moved the start past what the disk
-  shows) · `LANDED` (the request merged on a green pipeline, and the default branch read green after) ·
+  shows; never on a session-workflow run) · `LANDED` (the request merged on a green pipeline, and the default branch read green after) ·
   `HANDED-OFF` (`/phil:handoff` wrote its snapshot) · `WROTE-NOTHING` (no write call, as
   `/phil:start` counts them: a claim write, a fetch, a cut worktree, a comment or note, or any write a
   step made is a write; entering a worktree is not).
@@ -229,14 +229,15 @@ Report these alongside, each only when it fires:
   its own rules.
 - **Leave done to the developer**: run no `/phil:done`, close no card, authorize no close.
 - **Send only `query` documents through `gh api graphql`, and only GETs through `glab api`.**
-- **Answer no question as the developer**: the run calls no question tool once RUN begins, and records
+- **Attribute no answer to the developer**: the run calls no question tool once RUN begins, and records
   as the developer's only their own words, quoted: an answer to a blocker, or their approval of the
   session's plan.
 - **Quote the repo's lines in their own words**, and print no step without its line.
 - **Authorize only what a step names.**
 - **Leave a closed card for the developer to reopen, and every assignee in place.**
-- **Carry a running workflow as it runs**: on a bare run, take its stages from the session, never
-  from the disk, and never put the repo's path in place of the workflow.
+- **Carry a running workflow as it runs**: on a bare run, take the workflow and its stage from the
+  session alone, quote its stage list from the workflow's own file, and run its stages in place of
+  the repo's path, which supplies only the writes.
 - **Take a bare run's card only from a plan the developer approved in this session**, naming exactly
   one card, or from the developer's answer to the which-card ask; never from the branch, the
   worktree's folder, or `.session-handoff.md`.
