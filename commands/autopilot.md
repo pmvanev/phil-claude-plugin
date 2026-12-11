@@ -1,5 +1,5 @@
 ---
-description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card, and stopping only for a blocker, described and handed off. With no card, carries the session's running workflow or approved plan. --plan stops before the first step. Never calls a card done."
+description: "Carry a card through its repo's build path, on GitHub or GitLab: claim it, read and record the build path, run each step through the command that owns it, and land the work on a green pipeline — deciding questions by rule or recommendation, recording each step's decisions on the card or, with no card, in the report and handoff, and stopping only for a blocker, described and handed off. With no card, carries the session's running workflow or approved plan. --plan stops before the first step. Never calls a card done."
 argument-hint: "[card number, URL or words — none carries the session's running workflow or approved plan] [--plan] [answer, after a card]"
 mutates: true
 allowed-tools: Read, Glob, Grep, AskUserQuestion, Skill, Bash(git rev-parse:*), Bash(git worktree list:*), Bash(git fetch:*), Bash(gh api graphql:*), Bash(gh project item-add:*), Bash(gh project item-edit:*), Bash(gh issue edit:*), Bash(gh issue comment:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh pr checks:*), Bash(gh pr merge:*), Bash(gh run list:*), Bash(gh run watch:*), Bash(glab api:*), Bash(jq:*), Bash(glab issue update:*), Bash(glab issue note:*), Bash(glab mr create:*), Bash(glab mr merge:*), Bash(glab ci status:*), EnterWorktree, ExitWorktree
@@ -9,7 +9,8 @@ Load the `autopilot` skill at `${CLAUDE_PLUGIN_ROOT}/skills/autopilot/SKILL.md` 
 RECORD, RUN and REPORT steps for the card `$ARGUMENTS` names. With no card there, carry the workflow
 the session is running from its next stage, as the skill's `references/session-workflow.md` says, and
 take the card from a plan the developer approved in this session, as the skill's *Inputs* read it;
-with no such plan, ask which card to carry. Take the card from the argument or that plan only, never
+with no such plan, carry the running workflow on no card, or, with none running, ask which card to
+carry. Take the card from the argument or that plan only, never
 from the branch, the worktree's folder, or `.session-handoff.md`.
 
 Read the repo and the board constants from the working tree's `CLAUDE.md`. With no forge line, name
@@ -35,7 +36,8 @@ under the session's own permissions, and a call the session denies is a blocker.
   `--message`; never `--edit-last` or `--delete-last`.
 - File no card, run no `/phil:done`, and close no card: done is the developer's, after inspecting.
 - Land as the skill's `references/land.md` says: push without `--force`, name the card in the
-  request as `issue <n>`, and merge only on a pipeline the forge reports green, with
+  request as `issue <n>` — or, with no card, name none — and merge only on a pipeline the forge
+  reports green, with
   `--match-head-commit` or `--sha`; never `--admin` or `--auto`, always `--auto-merge=false` on
   GitLab, and never `--delete-branch` or `--remove-source-branch` without `=false`.
 - In autopilot's own calls, run `git` only as `rev-parse`, `worktree list --porcelain`,

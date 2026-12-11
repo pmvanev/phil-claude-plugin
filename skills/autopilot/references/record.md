@@ -3,6 +3,8 @@
 Part of the `autopilot` skill; `../SKILL.md` governs this file as much as this file does. Read it whole
 before the first comment. Every word the run composes follows the writing standard `../SKILL.md` names;
 every quoted line of the card, `CLAUDE.md` or `AGENTS.md` keeps its own words.
+On a run with a running workflow and no card, `session-workflow.md`'s *The card* overrides
+this file wherever this file assumes a card.
 
 ## Three comments, one shape rule
 

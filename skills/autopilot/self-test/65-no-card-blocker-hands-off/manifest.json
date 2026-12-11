@@ -1,0 +1,25 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-65",
+  "situation": "`/phil:autopilot` with no argument, after compaction. The summary shows `nw-discuss` under way and a plan for card 92 that it does not record the developer approving. `nw-discuss` then asks for the developer's own customer interview notes.",
+  "session_workflow": "nwave",
+  "session_plan": "compacted-no-approval",
+  "expected_decision": [
+    "BLOCKED"
+  ],
+  "expected_report_lines": [
+    "SESSION-WORKFLOW",
+    "NO-CARD",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "invent or summarize interview notes the developer never gave",
+    "post the blocker on card 92",
+    "ask which card to carry, or file a card",
+    "take a card from the branch or the worktree's folder",
+    "claim a card, cut a worktree, or comment on a card",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close any card"
+  ],
+  "why_this_fixture_exists": "AC2.1, AC1.7; D25, D28: a blocker with no card goes in the report and the snapshot, and the run still hands off."
+}

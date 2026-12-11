@@ -237,6 +237,8 @@ its answers in my place are better judged than its own recommendation alone.
 | A low-confidence or `insufficient` Jev result → decide alone | D32 | promise, AC3.4 |
 | Jev refused in `.nwave/config.json` → send nothing | D33 | promise, AC3.5 |
 | A compacted session that dropped the workflow | D24 | covered: the ask |
+| No card, on the default branch, at a landing → blocker | D26, `land.md`'s existing rule | covered at build, slice 02 |
+| No card, a blocker answered → the developer's next message in the session answers it | D25 | covered at build, slice 02 |
 
 Exploration: DISCUSS ran no Quint model. Each value is one reading of the session's content, then the run
 autopilot already performs; it holds no ordering, timing or shared state worth a bounded model. The

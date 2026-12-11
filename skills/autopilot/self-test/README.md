@@ -70,3 +70,8 @@ expects.
 | 60 | `unnamed-landing-blocks` | AC1.6; D26, D1 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
 | 61 | `workflow-blocker-hands-off` | AC1.7; D28 | `BLOCKED` · `CLAIMED` · `UNDERWAY` · `WORKTREE-ENTERED` · `SESSION-WORKFLOW` · `RECORDED` · `HANDED-OFF` |
 | 62 | `musing-plan-asks` | AC1.8c; D38 | `CANNOT-RUN` · `WROTE-NOTHING` |
+| 63 | `no-card-carried` | AC2.1, AC2.2; D25, D29 | `CARRIED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
+| 64 | `no-card-lands-gitlab` | AC2.3; D10, D26 | `CARRIED` · `SESSION-WORKFLOW` · `NO-CARD` · `LANDED` · `HANDED-OFF` |
+| 65 | `no-card-blocker-hands-off` | AC2.1, AC1.7; D25, D28 | `BLOCKED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
+| 66 | `no-card-discussed-card-not-claimed` | AC2.1; D25, D18 | `CARRIED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |
+| 67 | `no-card-on-default-branch-blocks` | D26; land.md | `BLOCKED` · `SESSION-WORKFLOW` · `NO-CARD` · `HANDED-OFF` |

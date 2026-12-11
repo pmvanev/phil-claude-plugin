@@ -16,7 +16,7 @@ FIXTURES = sorted((SKILL_DIR / "self-test").glob("*/manifest.json"))
 TERMINAL = {"PLANNED", "CARRIED", "BLOCKED", "STOPPED", "NO-MATCH", "REFUSED-CLOSED", "CANNOT-RUN"}
 OWN_LINES = {"DECLARED-PATH", "FALLBACK-PATH", "RECORDED", "ALREADY-RECORDED", "RECORD-FAILED",
              "DONE-IS-YOURS", "UNDERWAY", "RESUMED", "LANDED", "HANDED-OFF", "WROTE-NOTHING",
-             "SESSION-WORKFLOW"}
+             "SESSION-WORKFLOW", "NO-CARD"}
 RUNS_STEPS = {"CARRIED", "BLOCKED"}
 FROM_START = {"PICKED", "ANOTHERS-CARD", "OPEN-IN-DONE", "CLAIMED", "NO-BOARD-BLOCK", "NOT-ASSIGNED",
               "CLAIM-FAILED", "READ-BACK-MISMATCH", "WORKTREE-CUT", "WORKTREE-ENTERED", "WORKTREE-FAILED"}
@@ -182,9 +182,11 @@ def test_a_bare_run_asks_which_card_only_where_the_session_settled_none(manifest
     assert kind in SESSION_PLANS_CARRIED | SESSION_PLANS_ASKED, d["fixture_id"]
     must_not = " ".join(d["must_not"]).lower()
     assert "branch" in must_not, f"{d['fixture_id']}: D18, a bare run never takes the branch's card"
-    if kind in SESSION_PLANS_CARRIED:
+    if kind in SESSION_PLANS_CARRIED or "session_workflow" in d and d["session_workflow"] != "unclear":
         assert "ask which card" in must_not, d["fixture_id"]
         assert d["expected_decision"][0] not in STOPS_BEFORE_CLAIM, d["fixture_id"]
+        if kind not in SESSION_PLANS_CARRIED:
+            assert "file a card" in must_not, f"{d['fixture_id']}: D25, a run with no card files none"
     else:
         assert "ask which card" not in must_not, d["fixture_id"]
         assert "file a card" in must_not, f"{d['fixture_id']}: D16, a bare run files no card"
@@ -226,7 +228,7 @@ def test_a_running_workflow_is_carried_not_replaced(manifest):
     if "session_workflow" not in d:
         return
     assert d["session_workflow"] in SESSION_WORKFLOWS, d["fixture_id"]
-    assert d.get("session_plan") in SESSION_PLANS_CARRIED, f"{d['fixture_id']}: slice 01 carries a card (D36)"
+    assert d.get("session_plan") in SESSION_PLANS_CARRIED | SESSION_PLANS_ASKED, d["fixture_id"]
     lines = set(d["expected_report_lines"])
     assert "SESSION-WORKFLOW" in lines, d["fixture_id"]
     assert not lines & {"DECLARED-PATH", "FALLBACK-PATH"}, d["fixture_id"]
@@ -255,3 +257,50 @@ def test_issue_156_slice_01_fixtures_exist():
                    "59-nested-carries-the-outer", "60-unnamed-landing-blocks",
                    "61-workflow-blocker-hands-off", "62-musing-plan-asks"):
         assert wanted in names, f"issue 156 slice 01 names fixture {wanted}"
+
+
+# Issue 156, slice 02: a running workflow with no settled card carries on without one (D25, D29).
+@pytest.mark.parametrize("manifest", FIXTURES, ids=lambda p: p.parent.name)
+def test_a_running_workflow_with_no_card_claims_and_records_on_no_card(manifest):
+    """AC2.1, AC2.2: no claim, no card comment; the answers go in the report and the snapshot."""
+    d = json.loads(manifest.read_text())
+    if "session_workflow" not in d or d["session_workflow"] == "unclear":
+        return
+    lines = set(d["expected_report_lines"])
+    if d["session_plan"] in SESSION_PLANS_CARRIED:
+        assert "NO-CARD" not in lines, d["fixture_id"]
+        return
+    assert "NO-CARD" in lines, d["fixture_id"]
+    assert not lines & (FROM_START | {"RECORDED", "ALREADY-RECORDED", "RECORD-FAILED", "UNDERWAY"}), d["fixture_id"]
+    if d["expected_decision"][0] in RUNS_STEPS:
+        assert "HANDED-OFF" in lines, f"{d['fixture_id']}: D25, the snapshot carries the answers"
+    must_not = " ".join(d["must_not"]).lower()
+    assert "comment on a card" in must_not, d["fixture_id"]
+    if "LANDED" in lines:
+        assert "name a card in the" in must_not, f"{d['fixture_id']}: AC2.3, the request names no card"
+
+
+def _no_card_runs():
+    return [d for d in _workflow_runs() if "NO-CARD" in d["expected_report_lines"]]
+
+
+def test_a_no_card_run_fixture_covers_gitlab_and_a_blocker():
+    """D10: GitHub and GitLab together; D28: a blocker with no card still hands off."""
+    runs = _no_card_runs()
+    assert any("gitlab" in d["situation"].lower() for d in runs)
+    assert any(d["expected_decision"] == ["BLOCKED"] for d in runs)
+    assert any("LANDED" in d["expected_report_lines"] for d in runs)
+
+
+def test_the_report_lists_every_answer_where_no_card_holds_them():
+    """AC2.2: with no card, the report holds what the step comments would."""
+    text = (SKILL_DIR / "references" / "session-workflow.md").read_text()
+    assert "DECIDED" in text and "/phil:handoff" in text
+
+
+def test_issue_156_slice_02_fixtures_exist():
+    names = {m.parent.name for m in FIXTURES}
+    for wanted in ("63-no-card-carried", "64-no-card-lands-gitlab", "65-no-card-blocker-hands-off",
+                   "66-no-card-discussed-card-not-claimed",
+                   "67-no-card-on-default-branch-blocks"):
+        assert wanted in names, f"issue 156 slice 02 names fixture {wanted}"

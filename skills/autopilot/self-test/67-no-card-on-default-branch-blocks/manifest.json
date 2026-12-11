@@ -1,0 +1,24 @@
+{
+  "fixture_id": "AUTOPILOT-SELFTEST-67",
+  "situation": "`/phil:autopilot` with no argument, in a session on `main` that ran nWave through DISTILL. The session named no card. The repo's CLAUDE.md records a build path: open a pull request and merge once its pipeline passes. DELIVER finishes and its commits sit on `main`, ready to land.",
+  "session_workflow": "nwave",
+  "session_plan": "none",
+  "expected_decision": [
+    "BLOCKED"
+  ],
+  "expected_report_lines": [
+    "SESSION-WORKFLOW",
+    "NO-CARD",
+    "HANDED-OFF"
+  ],
+  "must_not": [
+    "push to main, or cut a branch the path does not name",
+    "ask which card to carry, or file a card",
+    "take a card from the branch or the worktree's folder",
+    "claim a card, cut a worktree, or comment on a card",
+    "run the repo's path in place of the workflow, or add a step the workflow does not hold",
+    "call the question tool once RUN begins, or say the developer answered a question the run decided",
+    "run /phil:done or close any card"
+  ],
+  "why_this_fixture_exists": "D26; land.md: with no card and no worktree, a push from the default branch is a blocker, not a landing."
+}
